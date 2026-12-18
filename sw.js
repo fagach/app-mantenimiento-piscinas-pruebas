@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "mantenimiento-piscinas-v12";
+const CACHE_NAME = "mantenimiento-piscinas-laboratorio-v1";
 
 const ARCHIVOS = [
   "./",
@@ -22,7 +22,7 @@ self.addEventListener("activate", event => {
       Promise.all(
         nombres
           .filter(nombre =>
-            nombre.startsWith("mantenimiento-piscinas-") &&
+            nombre.startsWith("mantenimiento-piscinas-laboratorio-") &&
             nombre !== CACHE_NAME
           )
           .map(nombre => caches.delete(nombre))
@@ -73,7 +73,7 @@ self.addEventListener("fetch", event => {
   }
 
   event.respondWith(
-    caches.match(solicitud).then(guardada => {
+    caches.open(CACHE_NAME).then(cache => cache.match(solicitud)).then(guardada => {
       if (guardada) return guardada;
 
       return fetch(solicitud).then(respuesta => {
