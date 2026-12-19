@@ -2064,11 +2064,23 @@ const estadoConexion = document.getElementById("estadoConexion");
 const estadoInternet = document.getElementById("estadoInternet");
 let googleIdentityInicializado = false;
 
+function normalizarClavePermiso(valor) {
+  return String(valor || "")
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\\u0300-\\u036f]/g, "");
+}
+
 function tienePermisoSesion(nombrePermiso, valoresPermitidos = ["Sí"]) {
   if (!perfilSesion || !perfilSesion.permisos) return false;
 
-  const clave = String(nombrePermiso || "").trim().toLowerCase();
-  const valor = String(perfilSesion.permisos[clave] || "").trim().toLowerCase();
+  const clave = normalizarClavePermiso(nombrePermiso);
+  const permisosNormalizados = Object.keys(perfilSesion.permisos).reduce((acumulado, nombre) => {
+    acumulado[normalizarClavePermiso(nombre)] = perfilSesion.permisos[nombre];
+    return acumulado;
+  }, {});
+  const valor = String(permisosNormalizados[clave] || "").trim().toLowerCase();
 
   return valoresPermitidos.some(permitido =>
     valor === String(permitido || "").trim().toLowerCase()
