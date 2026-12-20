@@ -2499,6 +2499,8 @@ async function restaurarSesionGuardada() {
         console.warn("No se pudo borrar la lista de la sesión vencida:", error)
       );
       perfilSesion = null;
+      vaciarListaClientesAsignados("La sesión venció. Inicia sesión nuevamente para cargar tus clientes.");
+      document.getElementById("selectorClientesAsignados").hidden = true;
       actualizarAccesoFotografiasCollage();
       actualizarAvisoInicioSesion();
       actualizarContadorSesion();
@@ -2539,6 +2541,7 @@ async function cerrarSesionVoluntaria() {
   );
   idTokenGoogle = null;
   perfilSesion = null;
+  vaciarListaClientesAsignados("Sesión cerrada. Inicia sesión para cargar tus clientes.");
   actualizarAccesoFotografiasCollage();
   document.getElementById("selectorClientesAsignados").hidden = true;
   actualizarAvisoInicioSesion();
