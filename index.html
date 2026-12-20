@@ -2671,6 +2671,12 @@ async function recibirCredencialGoogle(respuesta) {
   }
 
   const credencialGoogle = respuesta.credential;
+  if (!sessionTokenPWA) {
+    // Un inicio de sesión nuevo nunca debe mostrar ni reutilizar la lista anterior.
+    vaciarListaClientesAsignados("Verificando la nueva sesión...");
+    document.getElementById("selectorClientesAsignados").hidden = true;
+    await borrarTodosSnapshotsClientes();
+  }
   actualizarEstadoSesion("Credencial recibida. Verificando autorización...");
   estadoUsuario.textContent =
     "Cuenta de Google identificada. Comprobando autorización...";
@@ -2747,6 +2753,48 @@ async function recibirCredencialGoogle(respuesta) {
 
     let correoGoogle = sesion.correo || "cuenta autorizada";
     estadoUsuario.textContent = "Sesión iniciada como " + correoGoogle + " — " + (perfilSesion.perfil || "No identificado") + ".";
+
+    // La lista se obtiene del servidor para esta sesión antes de habilitar el selector.
+    if (!hayParametrosVisita) {
+      document.getElementById("selectorClientesAsignados").hidden = false;
+      botonCargarClientesAsignados.disabled = true;
+      campoClienteAsignado.disabled = true;
+      estadoClientesAsignados.textContent = "Cargando clientes autorizados...";
+      try {
+        const respuestaClientes = await solicitarServidor({
+          accion: "listarClientesAsignados",
+          sessionToken: sessionTokenPWA
+        });
+        if (!respuestaClientes || !respuestaClientes.ok ||
+            !Array.isArray(respuestaClientes.clientes) ||
+            !String(respuestaClientes.operador || "").trim()) {
+          throw new Error(
+            respuestaClientes?.error || "No se pudo validar la lista de clientes."
+          );
+        }
+        mostrarListaClientesAsignados(
+          respuestaClientes.clientes,
+          respuestaClientes.operador,
+          "Lista actualizada · Operador: " +
+          String(respuestaClientes.operador).trim() +
+          " · Clientes asignados: " + respuestaClientes.clientes.length + "."
+        );
+        await guardarSnapshotClientes({
+          sessionToken: sessionTokenPWA,
+          operador: operadorClientesAsignados,
+          clientes: clientesAsignadosCargados,
+          perfil: perfilSesion.perfil,
+          correo: perfilSesion.correo,
+          guardadoEn: Date.now()
+        });
+      } catch (error) {
+        vaciarListaClientesAsignados(
+          "No se pudo validar la lista. El selector permanece bloqueado. " +
+          (error.message || String(error))
+        );
+        botonCargarClientesAsignados.disabled = false;
+      }
+    }
 
     const panel = document.getElementById("autorizacionFotos");
     const puedeAutorizarCarpeta =
@@ -3291,6 +3339,17 @@ function inicializarGoogleIdentity() {
       const solicitud = tx.objectStore("clientesAsignados").get(sessionToken);
       solicitud.onsuccess = () => resolve(solicitud.result || null);
       solicitud.onerror = () => reject(solicitud.error);
+    });
+  }
+
+  function borrarTodosSnapshotsClientes() {
+    if (!db) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction("clientesAsignados", "readwrite");
+      tx.objectStore("clientesAsignados").clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error("No se pudieron limpiar las listas locales."));
     });
   }
 
@@ -5837,6 +5896,7 @@ async function mostrarRegistros() {
     document.getElementById("irClienteAsignado");
   let clientesAsignadosCargados = [];
   let operadorClientesAsignados = "";
+  vaciarListaClientesAsignados("Esperando validación de sesión y clientes...");
 
   function validarEnlaceMapsCliente(cliente) {
     if (typeof cliente?.mapsUrl !== "string" || !cliente.mapsUrl) return "";
@@ -5850,6 +5910,24 @@ async function mostrarRegistros() {
     } catch (_) {
       return "";
     }
+  }
+
+  function vaciarListaClientesAsignados(mensaje) {
+    clientesAsignadosCargados = [];
+    operadorClientesAsignados = "";
+    campoClienteAsignado.replaceChildren();
+    const opcionInicial = document.createElement("option");
+    opcionInicial.value = "";
+    opcionInicial.textContent = "Inicia sesión y valida tus clientes";
+    opcionInicial.disabled = true;
+    opcionInicial.selected = true;
+    campoClienteAsignado.appendChild(opcionInicial);
+    campoClienteAsignado.value = "";
+    campoClienteAsignado.disabled = true;
+    enlaceIrClienteAsignado.hidden = true;
+    enlaceIrClienteAsignado.removeAttribute("href");
+    estadoClientesAsignados.textContent = mensaje ||
+      "La lista de clientes está pendiente de validación.";
   }
 
   function mostrarListaClientesAsignados(clientes, operador, estadoTexto) {
@@ -5892,29 +5970,43 @@ async function mostrarRegistros() {
       return;
     }
     try {
-      const snapshot = await leerSnapshotClientes(sessionTokenPWA);
-      if (!snapshot || snapshot.sessionToken !== sessionTokenPWA ||
-          !Array.isArray(snapshot.clientes) ||
-          !String(snapshot.operador || "").trim() ||
-          !snapshot.perfil || !snapshot.correo) {
-        estadoClientesAsignados.textContent =
-          "No hay una lista guardada para esta sesión. Conéctate y pulsa «Cargar mis clientes».";
+      // Solo se restaura una copia si la identidad y el perfil ya fueron
+      // validados por Apps Script en esta sesión; el snapshot no autentica.
+      if (!perfilSesion || !perfilSesion.correo || !perfilSesion.perfil) {
+        vaciarListaClientesAsignados(
+          "No se pudo validar la sesión con el servidor. El selector permanece bloqueado."
+        );
         return;
       }
-      perfilSesion = { perfil: snapshot.perfil, correo: snapshot.correo };
-      actualizarAccesoFotografiasCollage();
+      const tokenSesion = sessionTokenPWA;
+      const perfilValidado = String(perfilSesion.perfil).trim().toLowerCase();
+      const correoValidado = String(perfilSesion.correo).trim().toLowerCase();
+      const snapshot = await leerSnapshotClientes(tokenSesion);
+      if (tokenSesion !== sessionTokenPWA) return;
+      if (!snapshot || snapshot.sessionToken !== tokenSesion ||
+          !Array.isArray(snapshot.clientes) ||
+          !String(snapshot.operador || "").trim() ||
+          String(snapshot.perfil || "").trim().toLowerCase() !== perfilValidado ||
+          String(snapshot.correo || "").trim().toLowerCase() !== correoValidado) {
+        await borrarSnapshotClientes(tokenSesion);
+        vaciarListaClientesAsignados(
+          "La lista local no corresponde al perfil validado. Pulsa «Cargar mis clientes» para actualizarla."
+        );
+        return;
+      }
       mostrarListaClientesAsignados(
         snapshot.clientes,
         snapshot.operador,
-        "Lista local de " + snapshot.operador + " · " +
+        "Lista local validada de " + snapshot.operador + " · " +
         snapshot.clientes.length + " clientes."
       );
       // La copia local queda disponible y permite reintentar la actualización online.
       botonCargarClientesAsignados.disabled = false;
     } catch (error) {
+      vaciarListaClientesAsignados(
+        "No se pudo leer o validar la lista guardada. El selector permanece bloqueado."
+      );
       botonCargarClientesAsignados.disabled = false;
-      estadoClientesAsignados.textContent =
-        "No se pudo leer la lista guardada en este dispositivo.";
       console.warn("Error al recuperar clientes offline:", error);
     }
   }
