@@ -1825,7 +1825,7 @@
       Comprobando acceso a Internet...
     </p>
     <p id="estadoConexion" class="indicador indicador-conexion" role="status" aria-live="polite">
-      Comprobando comunicación con la aplicación...
+      Comprobando Apps Script...
     </p>
   </div>
   <div id="botonGoogle"></div>
@@ -2143,12 +2143,9 @@ if (scriptGoogle) {
 }
 
 function actualizarEstadoConexion() {
-  const etiqueta = sessionTokenPWA
-    ? "Apps Script"
-    : "Conexión de la aplicación";
   estadoConexion.textContent = conexionDisponible
-    ? etiqueta + ": disponible"
-    : etiqueta + ": sin respuesta";
+    ? "Apps Script: disponible"
+    : "Apps Script: sin respuesta";
 }
 
 // Esta prueba independiente distingue el acceso a Internet de la respuesta
