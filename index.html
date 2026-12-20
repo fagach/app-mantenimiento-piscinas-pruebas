@@ -5589,7 +5589,7 @@ async function mostrarRegistros() {
 
     // Los perfiles con alcance "Solo propias" deben validar la asignación
     // antes de crear el registro local o iniciar cualquier sincronización.
-    if (tienePermisoSesion("Registrar visitas", ["Solo propias"])) {
+    if (tienePermisoSesion("Registrar", ["Solo propias"])) {
       const clienteSolicitado = normalizarClavePermiso(
         document.getElementById("cliente").value
       );
