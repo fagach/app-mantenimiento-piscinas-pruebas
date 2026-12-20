@@ -1832,7 +1832,7 @@
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
   </p>
-  <button type="button" class="secondary" id="btnCerrarSesion" hidden>
+  <button type="button" class="secondary" id="btnCerrarSesion" hidden disabled>
     Cerrar sesión
   </button>
 </div>
@@ -1999,7 +1999,7 @@
     );
   } else {
     bloquearAccesoSinEnlace(
-      "Para registrar una visita, abre la PWA desde el enlace personalizado de WhatsApp."
+      "Inicia sesión con tu cuenta autorizada para acceder al sistema."
     );
   }
 
@@ -2452,6 +2452,7 @@ async function restaurarSesionGuardada() {
     actualizarAvisoInicioSesion();
     actualizarContadorSesion();
     document.getElementById("btnCerrarSesion").hidden = false;
+    document.getElementById("btnCerrarSesion").disabled = false;
     const puedeAutorizarCarpeta =
       tienePermisoSesion("autorizar carpeta");
     document.getElementById("autorizacionFotos").hidden =
@@ -2500,6 +2501,7 @@ async function restaurarSesionGuardada() {
       actualizarAvisoInicioSesion();
       actualizarContadorSesion();
       document.getElementById("btnCerrarSesion").hidden = true;
+      document.getElementById("btnCerrarSesion").disabled = true;
       document.getElementById("autorizacionFotos").hidden = true;
       actualizarUbicacionBotonGoogle();
       actualizarEstadoSesion("La sesión venció o fue revocada. Identifícate con Google.");
@@ -2540,6 +2542,7 @@ async function cerrarSesionVoluntaria() {
   actualizarAvisoInicioSesion();
   actualizarContadorSesion();
   document.getElementById("btnCerrarSesion").hidden = true;
+  document.getElementById("btnCerrarSesion").disabled = true;
   document.getElementById("autorizacionFotos").hidden = true;
   actualizarUbicacionBotonGoogle();
   actualizarEstadoSesion("Sesión cerrada en este dispositivo.");
@@ -2737,6 +2740,7 @@ async function recibirCredencialGoogle(respuesta) {
     actualizarAvisoInicioSesion();
     idTokenGoogle = credencialGoogle;
     document.getElementById("btnCerrarSesion").hidden = false;
+    document.getElementById("btnCerrarSesion").disabled = false;
     actualizarContadorSesion();
 
     let correoGoogle = sesion.correo || "cuenta autorizada";
