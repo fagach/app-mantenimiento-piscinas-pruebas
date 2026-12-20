@@ -2675,7 +2675,11 @@ async function recibirCredencialGoogle(respuesta) {
     // Un inicio de sesión nuevo nunca debe mostrar ni reutilizar la lista anterior.
     vaciarListaClientesAsignados("Verificando la nueva sesión...");
     document.getElementById("selectorClientesAsignados").hidden = true;
-    await borrarTodosSnapshotsClientes();
+    try {
+      await borrarTodosSnapshotsClientes();
+    } catch (error) {
+      console.warn("No se pudieron limpiar las listas locales anteriores:", error);
+    }
   }
   actualizarEstadoSesion("Credencial recibida. Verificando autorización...");
   estadoUsuario.textContent =
@@ -2787,6 +2791,7 @@ async function recibirCredencialGoogle(respuesta) {
           correo: perfilSesion.correo,
           guardadoEn: Date.now()
         });
+        botonCargarClientesAsignados.disabled = false;
       } catch (error) {
         vaciarListaClientesAsignados(
           "No se pudo validar la lista. El selector permanece bloqueado. " +
