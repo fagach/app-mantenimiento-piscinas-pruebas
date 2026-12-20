@@ -2208,27 +2208,18 @@ async function comprobarConexionReal() {
     const debeRestaurarSesion =
       conexionSeRecupero || !ventanaPuenteAutorizada;
 
-    if (debeRestaurarSesion) {
-      // Renueva el canal y espera el handshake antes de consultar el servidor.
+    if (conexionSeRecupero) {
+      // Solo renovar el puente cuando realmente se recupera la conexión.
+      // Si el handshake inicial aún está en curso, no reiniciar el iframe:
+      // la restauración de sesión esperará el handshake que ya está en marcha.
       ventanaPuenteAutorizada = null;
       origenPuenteAutorizado = null;
       crearPromesaPuenteListo();
       iframePuente.src = URL_SERVIDOR;
     }
 
-    if (db && sessionTokenPWA) {
-      // No declarar conexión disponible hasta recibir respuesta de Apps Script.
-      // Una respuesta de sesión inválida también confirma que el servidor respondió;
-      // restaurarSesionGuardada gestionará después la reautenticación.
-      const resultado = await solicitarServidor({
-        accion: "validarSesion",
-        sessionToken: sessionTokenPWA
-      });
-
-      if (!resultado || typeof resultado !== "object") {
-        throw new Error("Apps Script devolvió una respuesta no válida.");
-      }
-    }
+    // La sesión se valida una sola vez dentro de restaurarSesionGuardada().
+    // comprobarConexionReal no debe lanzar una segunda validación en paralelo.
 
     conexionDisponible = true;
     actualizarEstadoConexion();
@@ -2311,6 +2302,10 @@ async function actualizarAvisoPendientes() {
   const cantidad = registros.filter(
     registro => registro.estado === "Pendiente de sincronización"
   ).length;
+
+  // No permitir que el aviso de pendientes reemplace el estado de
+  // recuperación mientras se está verificando/restaurando la sesión.
+  if (autenticacionEnCurso) return cantidad;
 
   actualizarAvisoInicioSesion();
 
