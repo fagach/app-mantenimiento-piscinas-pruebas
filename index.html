@@ -2455,7 +2455,7 @@ async function restaurarSesionGuardada() {
     document.getElementById("autorizacionFotos").hidden =
       !puedeAutorizarCarpeta;
     actualizarUbicacionBotonGoogle();
-    estadoUsuario.textContent = "Sesión recuperada: " + resultado.correo + ".";
+    estadoUsuario.textContent = "Sesión recuperada: " + resultado.correo + " — Perfil: " + (perfilSesion.perfil || "No identificado") + ".";
     actualizarContadorSesion();
     if (puedeAutorizarCarpeta) {
       const estadoCarpeta = document.getElementById("estadoAutorizacionFotos");
@@ -2741,7 +2741,7 @@ async function recibirCredencialGoogle(respuesta) {
     actualizarContadorSesion();
 
     let correoGoogle = sesion.correo || "cuenta autorizada";
-    estadoUsuario.textContent = "Sesión iniciada como " + correoGoogle + ".";
+    estadoUsuario.textContent = "Sesión iniciada como " + correoGoogle + " — Perfil: " + (perfilSesion.perfil || "No identificado") + ".";
 
     const panel = document.getElementById("autorizacionFotos");
     const puedeAutorizarCarpeta =
