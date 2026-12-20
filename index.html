@@ -5587,6 +5587,34 @@ async function mostrarRegistros() {
     guardandoVisita = true;
     botonGuardarVisita.disabled = true;
 
+    // Los perfiles con alcance "Solo propias" deben validar la asignación
+    // antes de crear el registro local o iniciar cualquier sincronización.
+    if (tienePermisoSesion("Registrar", ["Solo propias"])) {
+      const clienteSolicitado = normalizarClavePermiso(
+        document.getElementById("cliente").value
+      );
+      const operadorSolicitado = normalizarClavePermiso(
+        document.getElementById("operador").value
+      );
+      const clienteEstaAsignado = Array.isArray(clientesAsignadosCargados) &&
+        clientesAsignadosCargados.some(cliente =>
+          normalizarClavePermiso(cliente?.nombre) === clienteSolicitado
+        );
+      const operadorEsElDeLaSesion =
+        operadorClientesAsignados &&
+        operadorSolicitado === normalizarClavePermiso(operadorClientesAsignados);
+
+      if (!clienteSolicitado || !clienteEstaAsignado || !operadorEsElDeLaSesion) {
+        estado.textContent =
+          "No puede realizar el registro. Este cliente no está asignado a tu perfil.";
+        estadoUsuario.textContent =
+          "Registro rechazado: el cliente no pertenece a tu lista de clientes asignados.";
+        guardandoVisita = false;
+        botonGuardarVisita.disabled = false;
+        return;
+      }
+    }
+
     let cantidadesValidas = true;
     camposCantidad.forEach(campo => {
       if (!validarCantidad(campo)) cantidadesValidas = false;
