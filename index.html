@@ -3555,14 +3555,15 @@ function convertirFotoBase64(archivo) {
 
   
 
-async function reservarIdFotoDrive() {
+async function reservarIdFotoDrive(cliente) {
   if (!sessionTokenPWA) {
     throw new Error("La sesión venció. Identifícate nuevamente.");
   }
 
   const resultado = await solicitarServidor({
     accion: "reservarIdFoto",
-    sessionToken: sessionTokenPWA
+    sessionToken: sessionTokenPWA,
+    cliente: cliente
   });
 
   if (!resultado || !resultado.ok || !resultado.idArchivo) {
@@ -3575,7 +3576,7 @@ async function reservarIdFotoDrive() {
   return resultado.idArchivo;
 }
 
-async function subirFotoDrive(archivo, idArchivo) {
+async function subirFotoDrive(archivo, idArchivo, cliente) {
   if (!archivo) return "";
   if (!sessionTokenPWA) throw new Error("La sesión venció. Identifícate nuevamente.");
   if (!idArchivo) {
@@ -3588,6 +3589,7 @@ async function subirFotoDrive(archivo, idArchivo) {
     accion: "guardarFoto",
     sessionToken: sessionTokenPWA,
     idArchivo: idArchivo,
+    cliente: cliente,
     datosBase64: datosBase64,
     nombreOriginal: archivo.name,
     tipoMime: archivo.type
@@ -3642,13 +3644,14 @@ async function sincronizarPendientes() {
           // Si Drive guarda la foto pero se pierde la respuesta, el reintento
           // reutiliza este mismo ID y no crea una segunda copia.
           if (!registro.idDriveFotoMantenimiento) {
-            registro.idDriveFotoMantenimiento = await reservarIdFotoDrive();
+            registro.idDriveFotoMantenimiento = await reservarIdFotoDrive(registro.cliente);
             await guardarEnDB(registro);
           }
 
           const enlace = await subirFotoDrive(
             fotoMantenimiento,
-            registro.idDriveFotoMantenimiento
+            registro.idDriveFotoMantenimiento,
+            registro.cliente
           );
           registro.enlaceFotoMantenimiento = enlace;
           await guardarEnDB(registro);
@@ -3656,13 +3659,14 @@ async function sincronizarPendientes() {
 
         if (registro.fotoNovedades && !registro.enlaceFotoNovedades) {
           if (!registro.idDriveFotoNovedades) {
-            registro.idDriveFotoNovedades = await reservarIdFotoDrive();
+            registro.idDriveFotoNovedades = await reservarIdFotoDrive(registro.cliente);
             await guardarEnDB(registro);
           }
 
           const enlace = await subirFotoDrive(
             registro.fotoNovedades,
-            registro.idDriveFotoNovedades
+            registro.idDriveFotoNovedades,
+            registro.cliente
           );
           registro.enlaceFotoNovedades = enlace;
           await guardarEnDB(registro);
