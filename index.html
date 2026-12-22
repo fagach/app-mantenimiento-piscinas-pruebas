@@ -1886,18 +1886,29 @@
 
   const botonConsultarVisitas = document.getElementById("btnConsultarVisitas");
   const contenedorConsultaVisitas = document.getElementById("resultadoConsultaVisitas");
+  let identificadorConsultaVisitas = 0;
+
+  function limpiarConsultaVisitas(limpiarCliente = false) {
+    // Invalida cualquier consulta que siga esperando respuesta del servidor.
+    identificadorConsultaVisitas++;
+    contenedorConsultaVisitas.hidden = true;
+    contenedorConsultaVisitas.replaceChildren();
+    botonConsultarVisitas.textContent = "Consultar últimas 5 visitas";
+    if (limpiarCliente) {
+      campoCliente.value = "";
+      ajustarAlturaCliente();
+    }
+    botonConsultarVisitas.disabled = !campoCliente.value.trim();
+  }
 
   function actualizarEstadoBotonConsulta() {
     const hayCliente = Boolean(campoCliente.value.trim());
     botonConsultarVisitas.disabled = !hayCliente;
-    if (!hayCliente && contenedorConsultaVisitas && !contenedorConsultaVisitas.hidden) {
-      contenedorConsultaVisitas.hidden = true;
-      contenedorConsultaVisitas.replaceChildren();
-      botonConsultarVisitas.textContent = "Consultar últimas 5 visitas";
-    }
   }
 
   campoCliente.addEventListener("input", () => {
+    // Al cambiar el cliente, nunca se conserva el historial del anterior.
+    limpiarConsultaVisitas();
     ajustarAlturaCliente();
     actualizarEstadoBotonConsulta();
   });
@@ -2532,6 +2543,8 @@ async function restaurarSesionGuardada() {
 }
 
 async function cerrarSesionVoluntaria() {
+  // Cierra también el historial visible y limpia el cliente seleccionado.
+  limpiarConsultaVisitas(true);
   const tokenAnterior = sessionTokenPWA;
   sessionTokenPWA = "";
   localStorage.removeItem(CLAVE_SESION_PWA);
@@ -3505,12 +3518,12 @@ function inicializarGoogleIdentity() {
     const boton = document.getElementById("btnConsultarVisitas");
     const contenedor = document.getElementById("resultadoConsultaVisitas");
     if (!contenedor.hidden) {
-      contenedor.hidden = true;
-      boton.textContent = "Consultar últimas 5 visitas";
+      limpiarConsultaVisitas();
       return;
     }
 
     const cliente = campoCliente.value.trim();
+    const identificadorConsulta = ++identificadorConsultaVisitas;
     if (!cliente) {
       contenedor.replaceChildren();
       contenedor.hidden = false;
@@ -3559,16 +3572,23 @@ function inicializarGoogleIdentity() {
           : "No hay una sesión activa para consultar la nube. Se muestran las visitas locales.";
       }
 
+      // Si el usuario cambió de cliente o cerró sesión mientras esperaba,
+      // descarta la respuesta anterior para no mostrar datos desactualizados.
+      if (identificadorConsulta !== identificadorConsultaVisitas ||
+          campoCliente.value.trim() !== cliente) return;
       mostrarResultadoConsulta(visitas.slice(0, 5), origen, aviso);
     } catch (error) {
+      if (identificadorConsulta !== identificadorConsultaVisitas) return;
       contenedor.replaceChildren();
       contenedor.hidden = false;
       contenedor.textContent = "No se pudo realizar la consulta: " + (error.message || String(error));
     } finally {
-      boton.disabled = !campoCliente.value.trim();
-      boton.textContent = contenedor.hidden
-        ? "Consultar últimas 5 visitas"
-        : "Cerrar consulta";
+      if (identificadorConsulta === identificadorConsultaVisitas) {
+        boton.disabled = !campoCliente.value.trim();
+        boton.textContent = contenedor.hidden
+          ? "Consultar últimas 5 visitas"
+          : "Cerrar consulta";
+      }
     }
   }
 
@@ -6096,6 +6116,8 @@ async function mostrarRegistros() {
       return;
     }
 
+    // El selector programado puede cambiar el cliente sin disparar input.
+    limpiarConsultaVisitas();
     campoCliente.value = String(clienteSeleccionado.nombre).trim();
     ajustarAlturaCliente();
     actualizarEstadoBotonConsulta();
