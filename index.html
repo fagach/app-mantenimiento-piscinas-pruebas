@@ -1835,7 +1835,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.0.2</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.0.3</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
@@ -3494,7 +3494,7 @@ function inicializarGoogleIdentity() {
             ].join(":");
         const operadorVisita = String(visita.operador || "").trim();
         fecha.textContent = "Fecha: " + fechaHora +
-          (operadorVisita ? " - Operador: " + operadorVisita : "");
+          (operadorVisita ? " - " + operadorVisita : "");
         tarjeta.appendChild(fecha);
       }
       if (visita.actividades && visita.actividades.length) {
