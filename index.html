@@ -1835,7 +1835,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.0.1</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.0.2</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
@@ -3440,6 +3440,7 @@ function inicializarGoogleIdentity() {
       .map(([campo, nombre]) => ({ nombre, cantidad: String(registro[campo]).trim() }));
     return {
       fecha: registro.fecha || "",
+      operador: String(registro.operador || "").trim(),
       actividades,
       productos,
       observaciones: String(registro.novedades ?? registro.observaciones ?? "").trim()
@@ -3480,18 +3481,20 @@ function inicializarGoogleIdentity() {
       if (visita.fecha) {
         const fecha = document.createElement("p");
         const fechaObj = new Date(visita.fecha);
-        fecha.textContent = "Fecha: " +
-          (Number.isNaN(fechaObj.getTime())
-            ? visita.fecha
-            : [
-                fechaObj.getFullYear(),
-                String(fechaObj.getMonth() + 1).padStart(2, "0"),
-                String(fechaObj.getDate()).padStart(2, "0")
-              ].join("/") + " " + [
-                String(fechaObj.getHours()).padStart(2, "0"),
-                String(fechaObj.getMinutes()).padStart(2, "0"),
-                String(fechaObj.getSeconds()).padStart(2, "0")
-              ].join(":"));
+        const fechaHora = Number.isNaN(fechaObj.getTime())
+          ? visita.fecha
+          : [
+              fechaObj.getFullYear(),
+              String(fechaObj.getMonth() + 1).padStart(2, "0"),
+              String(fechaObj.getDate()).padStart(2, "0")
+            ].join("/") + " " + [
+              String(fechaObj.getHours()).padStart(2, "0"),
+              String(fechaObj.getMinutes()).padStart(2, "0"),
+              String(fechaObj.getSeconds()).padStart(2, "0")
+            ].join(":");
+        const operadorVisita = String(visita.operador || "").trim();
+        fecha.textContent = "Fecha: " + fechaHora +
+          (operadorVisita ? " - Operador: " + operadorVisita : "");
         tarjeta.appendChild(fecha);
       }
       if (visita.actividades && visita.actividades.length) {
