@@ -1835,7 +1835,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.0.3</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.0.4</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
@@ -2563,6 +2563,9 @@ async function cerrarSesionVoluntaria() {
   document.getElementById("btnCerrarSesion").disabled = true;
   document.getElementById("autorizacionFotos").hidden = true;
   actualizarUbicacionBotonGoogle();
+  // Asegurar que el botón de Google esté inicializado y visible al cerrar sesión,
+  // incluso si la página se abrió con una sesión PWA ya guardada.
+  inicializarGoogleIdentity();
   actualizarEstadoSesion("Sesión cerrada en este dispositivo.");
   estadoUsuario.textContent = "Para sincronizar nuevamente, identifícate con Google.";
   if (tokenAnterior) {
