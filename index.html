@@ -1835,7 +1835,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.0.4</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.0.5</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
@@ -2390,6 +2390,7 @@ async function restaurarSesionGuardada() {
     if (!sessionTokenPWA) {
       actualizarUbicacionBotonGoogle();
       inicializarGoogleIdentity();
+      actualizarEstadoSesion("Inicia sesión para continuar...");
       await actualizarAvisoPendientes();
       return;
     }
@@ -2916,9 +2917,7 @@ function inicializarGoogleIdentity() {
         notificacion.isSkippedMoment()
       )
     ) {
-      actualizarEstadoSesion(
-        "Google no recuperó la sesión automáticamente. Puedes usar el botón para identificarte."
-      );
+      actualizarEstadoSesion("Inicia sesión para continuar...");
     }
   });
 }
