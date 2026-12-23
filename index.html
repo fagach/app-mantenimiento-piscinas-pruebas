@@ -4311,7 +4311,7 @@ function iniciarReintentosSincronizacion() {
 
   function obtenerFechaISODesdeTextoCumplimiento() {
     const texto = fechaCumplimientoSemanalTexto.value.trim();
-    const coincidencia = texto.match(/^(\\d{4})\\/(\\d{2})\\/(\\d{2})$/);
+    const coincidencia = texto.match(/^(\d{4})\/(\d{2})\/(\d{2})$/);
     if (!coincidencia) return "";
     const anio = Number(coincidencia[1]);
     const mes = Number(coincidencia[2]);
