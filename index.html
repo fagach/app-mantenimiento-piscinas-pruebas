@@ -1201,7 +1201,7 @@
     }
     .acciones-reporte {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(5, minmax(0, 1fr));
       align-items: stretch;
       justify-items: stretch;
       gap: 7px;
@@ -1244,7 +1244,8 @@
     }
     #btnConsultarCumplimientoSemanal { color: #0369A1; }
     #btnImprimirCumplimientoSemanal,
-    #btnCompartirCumplimientoSemanal { color: #15803D; }
+    #btnCompartirCumplimientoSemanal,
+    #btnDescargarCumplimientoSemanal { color: #15803D; }
     .acciones-reporte .accion-reporte:focus-visible {
       outline: 2px solid #0284C7;
       outline-offset: 2px;
@@ -1610,9 +1611,14 @@
           <span>Consultar</span>
         </button>
         <button type="button" class="accion-reporte" id="btnCompartirCumplimientoSemanal" disabled
-                aria-label="Compartir por WhatsApp" title="Compartir por WhatsApp">
+                aria-label="Compartir PDF" title="Compartir PDF">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"></path></svg>
           <span>Compartir</span>
+        </button>
+        <button type="button" class="accion-reporte" id="btnDescargarCumplimientoSemanal" disabled
+                aria-label="Descargar PDF" title="Descargar PDF">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5"></path><path d="M4 17v3h16v-3"></path></svg>
+          <span>Descargar PDF</span>
         </button>
         <button type="button" class="accion-reporte" id="btnVolverListaReportes"
                 aria-label="Volver a reportes" title="Volver a reportes">
@@ -1835,7 +1841,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.0.8</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.1.0</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
@@ -4202,6 +4208,7 @@ function iniciarReintentosSincronizacion() {
     resultadoCumplimientoSemanal.replaceChildren();
     estadoCumplimientoSemanal.textContent = "";
     document.getElementById("btnCompartirCumplimientoSemanal").disabled = true;
+    document.getElementById("btnDescargarCumplimientoSemanal").disabled = true;
     btnConsultarCumplimientoSemanal.disabled = false;
     fechaCumplimientoSemanal.value = lunesSemanaActualCumplimiento();
     operadorCumplimientoSemanal.value = "";
@@ -4379,6 +4386,7 @@ function iniciarReintentosSincronizacion() {
   }
 
   let archivoPDFCompartir = null;
+  let blobPDFCumplimiento = null;
   let promesaPrepararPDFCompartir = null;
 
   function cargarLibreriaPDFCompartir() {
@@ -4400,15 +4408,19 @@ function iniciarReintentosSincronizacion() {
   async function prepararPDFParaCompartir() {
     const reporte = resultadoCumplimientoSemanal.querySelector(".reporte-cumplimiento-documento");
     archivoPDFCompartir = null;
+    blobPDFCumplimiento = null;
     promesaPrepararPDFCompartir = null;
     const btnCompartir = document.getElementById("btnCompartirCumplimientoSemanal");
+    const btnDescargar = document.getElementById("btnDescargarCumplimientoSemanal");
     if (!reporte) {
       btnCompartir.disabled = true;
+      btnDescargar.disabled = true;
       return;
     }
 
     btnCompartir.disabled = true;
-    estadoCumplimientoSemanal.textContent = "Preparando el PDF para compartir...";
+    btnDescargar.disabled = true;
+    estadoCumplimientoSemanal.textContent = "Preparando el PDF del informe...";
     promesaPrepararPDFCompartir = (async () => {
       await cargarLibreriaPDFCompartir();
 
@@ -4608,21 +4620,24 @@ function iniciarReintentosSincronizacion() {
         pdf.text(`Pág. ${pagina} / ${totalPaginas}`,pageW-margin,293,{align:"right"});
       }
 
-      const blob=pdf.output("blob");
-      archivoPDFCompartir=new File([blob],"cumplimiento-semanal-por-operador.pdf",{type:"application/pdf"});
-      if(!navigator.canShare || !navigator.canShare({files:[archivoPDFCompartir]}))
-        throw new Error("Este navegador no permite compartir archivos PDF directamente.");
-      estadoCumplimientoSemanal.textContent="PDF listo. Pulsa Compartir para elegir WhatsApp u otra aplicación.";
+      blobPDFCumplimiento=pdf.output("blob");
+      archivoPDFCompartir=new File([blobPDFCumplimiento],"cumplimiento-semanal-por-operador.pdf",{type:"application/pdf"});
+      estadoCumplimientoSemanal.textContent="PDF listo. Puedes compartirlo o descargarlo.";
       btnCompartir.disabled=false;
+      btnDescargar.disabled=false;
     })().catch(error=>{
       archivoPDFCompartir=null;
-      estadoCumplimientoSemanal.textContent=error.message||"No se pudo preparar el PDF para compartir.";
+      blobPDFCumplimiento=null;
+      estadoCumplimientoSemanal.textContent=error.message||"No se pudo preparar el PDF del informe.";
       btnCompartir.disabled=true;
+      btnDescargar.disabled=true;
     });
     await promesaPrepararPDFCompartir;
   }
 
   let compartirCumplimientoEnCurso = false;
+  let idIntentoCompartirCumplimiento = 0;
+  let temporizadorCompartirCumplimiento = null;
 
   document.getElementById("btnCompartirCumplimientoSemanal").addEventListener("click", async () => {
     if (compartirCumplimientoEnCurso) return;
@@ -4638,28 +4653,69 @@ function iniciarReintentosSincronizacion() {
         return;
       }
     }
+    if (!navigator.share || !navigator.canShare || !navigator.canShare({files:[archivoPDFCompartir]})) {
+      estadoCumplimientoSemanal.textContent = "Este navegador no permite compartir archivos PDF. Puedes usar Descargar PDF.";
+      return;
+    }
 
     compartirCumplimientoEnCurso = true;
+    const intento = ++idIntentoCompartirCumplimiento;
+    temporizadorCompartirCumplimiento = setTimeout(() => {
+      if (intento !== idIntentoCompartirCumplimiento) return;
+      compartirCumplimientoEnCurso = false;
+      idIntentoCompartirCumplimiento++;
+      estadoCumplimientoSemanal.textContent = "El menú de compartir no respondió. Puedes volver a intentarlo o descargar el PDF.";
+    }, 30000);
+
     try {
-      const archivoParaCompartir = archivoPDFCompartir;
       await navigator.share({
-        files: [archivoParaCompartir],
+        files: [archivoPDFCompartir],
         title: "Cumplimiento Semanal por Operador",
         text: "Cumplimiento Semanal por Operador · Aqua Builders"
       });
-      estadoCumplimientoSemanal.textContent = "Se abrió la opción de compartir del dispositivo.";
+      if (intento === idIntentoCompartirCumplimiento) {
+        estadoCumplimientoSemanal.textContent = "Se abrió la opción de compartir del dispositivo.";
+      }
     } catch (error) {
-      if (error.name === "AbortError") {
-        archivoPDFCompartir = null;
-        estadoCumplimientoSemanal.textContent = "Compartir cancelado. Preparando nuevamente el PDF...";
-        await prepararPDFParaCompartir();
-      } else {
-        estadoCumplimientoSemanal.textContent =
-          "No se pudo compartir el PDF (" + (error.name || "Error") + "). Vuelve a intentarlo.";
+      if (intento === idIntentoCompartirCumplimiento) {
+        estadoCumplimientoSemanal.textContent = error.name === "AbortError"
+          ? "Compartir cancelado. El PDF sigue listo para volver a compartir o descargar."
+          : "No se pudo compartir el PDF (" + (error.name || "Error") + "). Puedes volver a intentarlo o descargarlo.";
       }
     } finally {
-      compartirCumplimientoEnCurso = false;
+      if (intento === idIntentoCompartirCumplimiento) {
+        clearTimeout(temporizadorCompartirCumplimiento);
+        temporizadorCompartirCumplimiento = null;
+        compartirCumplimientoEnCurso = false;
+      }
     }
+  });
+
+  document.getElementById("btnDescargarCumplimientoSemanal").addEventListener("click", async () => {
+    const btnDescargar = document.getElementById("btnDescargarCumplimientoSemanal");
+    if (!resultadoCumplimientoSemanal.querySelector(".reporte-cumplimiento-documento")) {
+      estadoCumplimientoSemanal.textContent = "Primero consulta el reporte para poder descargarlo.";
+      return;
+    }
+    if (!blobPDFCumplimiento) {
+      if (promesaPrepararPDFCompartir) await promesaPrepararPDFCompartir;
+      if (!blobPDFCumplimiento) {
+        estadoCumplimientoSemanal.textContent = "El PDF todavía no está listo. Espera a que termine la preparación.";
+        return;
+      }
+    }
+
+    const urlPDF = URL.createObjectURL(blobPDFCumplimiento);
+    const enlace = document.createElement("a");
+    enlace.href = urlPDF;
+    enlace.download = "cumplimiento-semanal-por-operador.pdf";
+    enlace.style.display = "none";
+    document.body.appendChild(enlace);
+    enlace.click();
+    enlace.remove();
+    setTimeout(() => URL.revokeObjectURL(urlPDF), 60000);
+    estadoCumplimientoSemanal.textContent = "Descarga del PDF iniciada. Revisa Descargas o Archivos.";
+    btnDescargar.blur();
   });
 
   btnConsultarCumplimientoSemanal.addEventListener("click", async () => {
