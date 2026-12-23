@@ -1844,7 +1844,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.1.0</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.1.1</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
@@ -4656,6 +4656,25 @@ function iniciarReintentosSincronizacion() {
         return;
       }
     }
+    // En macOS evitamos navigator.share(): el panel nativo "Más" puede dejar
+    // su promesa pendiente y bloquear los siguientes intentos. Abrimos el PDF
+    // directamente en una pestaña nueva; iPhone y Android conservan el flujo nativo.
+    const esMacOS = /Macintosh|MacIntel|MacPPC|Mac68K/i.test(
+      (navigator.userAgent || "") + " " + (navigator.platform || "")
+    );
+    if (esMacOS) {
+      const ventanaPDF = window.open("", "_blank");
+      if (!ventanaPDF) {
+        estadoCumplimientoSemanal.textContent = "El navegador bloqueó la nueva pestaña. Permite las ventanas emergentes para abrir el PDF o usa Descargar PDF.";
+        return;
+      }
+      const urlPDF = URL.createObjectURL(blobPDFCumplimiento);
+      ventanaPDF.opener = null;
+      ventanaPDF.location.href = urlPDF;
+      estadoCumplimientoSemanal.textContent = "PDF abierto en una pestaña nueva. Desde allí puedes guardarlo o abrirlo con otra aplicación.";
+      return;
+    }
+
     if (!navigator.share || !navigator.canShare || !navigator.canShare({files:[archivoPDFCompartir]})) {
       estadoCumplimientoSemanal.textContent = "Este navegador no permite compartir archivos PDF. Puedes usar Descargar PDF.";
       return;
