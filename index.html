@@ -499,14 +499,28 @@
       height: 38px;
       min-height: 38px;
       margin: 0;
-      padding: 0;
+      padding: 0 0 2px;
       border: 0;
-      border-radius: 50%;
-      background: #e2e8f0;
-      color: #334155;
-      font-size: 25px;
+      border-radius: 6px;
+      background: #dc2626;
+      color: #ffffff;
+      font-family: Arial, sans-serif;
+      font-size: 28px;
+      font-weight: 700;
       line-height: 1;
       cursor: pointer;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+    .modal-cumplimiento-cerrar:hover {
+      background: #b91c1c;
+    }
+    .modal-cumplimiento-cerrar:active {
+      background: #991b1b;
+      transform: scale(0.96);
+    }
+    .modal-cumplimiento-cerrar:focus-visible {
+      outline: 3px solid rgba(220, 38, 38, 0.3);
+      outline-offset: 2px;
     }
     .modal-cumplimiento-contenido {
       min-height: 90px;
