@@ -1835,7 +1835,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.0.7</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.0.8</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
@@ -4622,26 +4622,43 @@ function iniciarReintentosSincronizacion() {
     await promesaPrepararPDFCompartir;
   }
 
+  let compartirCumplimientoEnCurso = false;
+
   document.getElementById("btnCompartirCumplimientoSemanal").addEventListener("click", async () => {
+    if (compartirCumplimientoEnCurso) return;
+
     if (!resultadoCumplimientoSemanal.querySelector(".reporte-cumplimiento-documento")) {
       estadoCumplimientoSemanal.textContent = "Primero consulta el reporte para poder compartirlo.";
       return;
     }
     if (!archivoPDFCompartir) {
       if (promesaPrepararPDFCompartir) await promesaPrepararPDFCompartir;
-      if (!archivoPDFCompartir) return;
+      if (!archivoPDFCompartir) {
+        estadoCumplimientoSemanal.textContent = "El PDF todavía no está listo. Espera a que termine la preparación.";
+        return;
+      }
     }
+
+    compartirCumplimientoEnCurso = true;
     try {
+      const archivoParaCompartir = archivoPDFCompartir;
       await navigator.share({
-        files: [archivoPDFCompartir],
+        files: [archivoParaCompartir],
         title: "Cumplimiento Semanal por Operador",
         text: "Cumplimiento Semanal por Operador · Aqua Builders"
       });
       estadoCumplimientoSemanal.textContent = "Se abrió la opción de compartir del dispositivo.";
     } catch (error) {
-      if (error.name !== "AbortError") {
-        estadoCumplimientoSemanal.textContent = "No se pudo abrir la opción de compartir. Comprueba que el navegador tenga permiso para compartir archivos.";
+      if (error.name === "AbortError") {
+        archivoPDFCompartir = null;
+        estadoCumplimientoSemanal.textContent = "Compartir cancelado. Preparando nuevamente el PDF...";
+        await prepararPDFParaCompartir();
+      } else {
+        estadoCumplimientoSemanal.textContent =
+          "No se pudo compartir el PDF (" + (error.name || "Error") + "). Vuelve a intentarlo.";
       }
+    } finally {
+      compartirCumplimientoEnCurso = false;
     }
   });
 
