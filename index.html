@@ -1193,7 +1193,7 @@
     }
 
   
-    /* Cuatro acciones del reporte, centradas y distribuidas uniformemente. */
+    /* Acciones del reporte, centradas y distribuidas uniformemente. */
     .acciones-reporte.acciones-volver-mantenimiento {
       display: flex;
       justify-content: center;
@@ -1201,12 +1201,15 @@
     }
     .acciones-reporte {
       display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       align-items: stretch;
       justify-items: stretch;
       gap: 7px;
       width: 100%;
       margin: 12px 0 8px;
+    }
+    .acciones-reporte.acciones-cumplimiento {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
     }
     .acciones-reporte .accion-reporte {
       box-sizing: border-box;
@@ -1604,7 +1607,7 @@
           <option value="">Todos los operadores</option>
         </select>
       </div>
-      <div class="acciones-reporte" aria-label="Acciones del reporte">
+      <div class="acciones-reporte acciones-cumplimiento" aria-label="Acciones del reporte">
         <button type="button" class="accion-reporte" id="btnConsultarCumplimientoSemanal"
                 aria-label="Consultar reporte" title="Consultar reporte">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
