@@ -1570,7 +1570,7 @@
     <p class="note">Selecciona el informe que deseas consultar.</p>
     <div class="reportes-lista">
       <div class="reporte-opcion" id="opcionCumplimientoSemanal" role="button" tabindex="0" aria-controls="panelCumplimientoSemanal">
-        <strong>1. Cumplimiento semanal</strong>
+        <strong>1. Cumplimiento Semanal por Operador</strong>
         <span class="note">Consulta el cumplimiento de las visitas programadas por semana y operador.</span>
       </div>
       <div class="reporte-opcion">
@@ -1594,7 +1594,7 @@
       </div>
     </div>
     <div id="panelCumplimientoSemanal" hidden>
-      <h3>Cumplimiento semanal</h3>
+      <h3>Cumplimiento Semanal por Operador</h3>
       <label for="fechaCumplimientoSemanal">Semana (selecciona el lunes)</label>
       <input type="date" id="fechaCumplimientoSemanal">
       <div id="filtroOperadorCumplimiento" hidden>
@@ -1811,7 +1811,7 @@
   </div>
 
   <h2 class="titulo-visitas">Visitas guardadas</h2>
-  <p class="note">
+  <p class="note nota-registros">
     Registros almacenados localmente en este navegador.
   </p>
   <ul id="lista"></ul>
@@ -1835,7 +1835,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.0.6</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.0.7</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
@@ -4257,7 +4257,7 @@ function iniciarReintentosSincronizacion() {
     subtitulo.className = "reporte-cumplimiento-subtitulo";
     subtitulo.textContent = "MANTENIMIENTO DE PISCINAS";
     const nombreReporte = document.createElement("h2");
-    nombreReporte.textContent = "REPORTE CUMPLIMIENTO SEMANAL";
+    nombreReporte.textContent = "CUMPLIMIENTO SEMANAL POR OPERADOR";
     titulo.append(logo, subtitulo);
 
     const datosPeriodo = document.createElement("div");
@@ -4481,7 +4481,7 @@ function iniciarReintentosSincronizacion() {
         pdf.setFont("helvetica","normal"); pdf.setFontSize(7);
         pdf.text("MANTENIMIENTO DE PISCINAS",margin+5,36);
         pdf.setFont("helvetica","bold"); pdf.setFontSize(13);
-        pdf.text("REPORTE CUMPLIMIENTO SEMANAL",pageW/2,44,{align:"center"});
+        pdf.text("CUMPLIMIENTO SEMANAL POR OPERADOR",pageW/2,44,{align:"center"});
         pdf.setFont("helvetica","bold"); pdf.setFontSize(7);
         pdf.text("PERÍODO",pageW-margin-5,15,{align:"right"});
         pdf.setFont("helvetica","normal"); pdf.setFontSize(7);
@@ -4609,7 +4609,7 @@ function iniciarReintentosSincronizacion() {
       }
 
       const blob=pdf.output("blob");
-      archivoPDFCompartir=new File([blob],"reporte-cumplimiento-semanal.pdf",{type:"application/pdf"});
+      archivoPDFCompartir=new File([blob],"cumplimiento-semanal-por-operador.pdf",{type:"application/pdf"});
       if(!navigator.canShare || !navigator.canShare({files:[archivoPDFCompartir]}))
         throw new Error("Este navegador no permite compartir archivos PDF directamente.");
       estadoCumplimientoSemanal.textContent="PDF listo. Pulsa Compartir para elegir WhatsApp u otra aplicación.";
@@ -4634,8 +4634,8 @@ function iniciarReintentosSincronizacion() {
     try {
       await navigator.share({
         files: [archivoPDFCompartir],
-        title: "Reporte de cumplimiento semanal",
-        text: "Reporte de cumplimiento semanal · Aqua Builders"
+        title: "Cumplimiento Semanal por Operador",
+        text: "Cumplimiento Semanal por Operador · Aqua Builders"
       });
       estadoCumplimientoSemanal.textContent = "Se abrió la opción de compartir del dispositivo.";
     } catch (error) {
