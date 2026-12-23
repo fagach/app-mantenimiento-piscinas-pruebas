@@ -410,6 +410,50 @@
     }
     .consulta-visita p { margin: 5px 0; }
 
+    /* Consulta interactiva por cliente: queda fuera del documento PDF. */
+    .cumplimiento-consulta-interactiva {
+      margin-top: 14px;
+      padding: 13px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      background: #f8fafc;
+    }
+    .cumplimiento-consulta-interactiva h3 {
+      margin: 0 0 6px;
+      color: #075985;
+      font-size: 17px;
+    }
+    .cumplimiento-clientes-interactivos {
+      display: grid;
+      gap: 7px;
+      margin-top: 10px;
+    }
+    .cliente-cumplimiento-boton {
+      width: 100%;
+      min-height: 40px;
+      margin: 0;
+      padding: 9px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      background: #ffffff;
+      color: #075985;
+      font-weight: 700;
+      text-align: left;
+      overflow-wrap: anywhere;
+    }
+    .cliente-cumplimiento-boton:active,
+    .cliente-cumplimiento-boton[aria-expanded="true"] {
+      border-color: #087E8B;
+      background: #e0f2fe;
+    }
+    .cliente-cumplimiento-boton:disabled {
+      opacity: .65;
+      cursor: wait;
+    }
+    .cumplimiento-detalle-cliente {
+      margin-top: 10px;
+    }
+
     .collage-panel {
       margin: 14px 0 18px;
       padding: 14px;
@@ -1923,7 +1967,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.1.4</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.2.0</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
@@ -3537,8 +3581,8 @@ function inicializarGoogleIdentity() {
     };
   }
 
-  function mostrarResultadoConsulta(visitas, origen, mensajeExtra) {
-    const contenedor = document.getElementById("resultadoConsultaVisitas");
+  function mostrarResultadoConsulta(visitas, origen, mensajeExtra, contenedorDestino) {
+    const contenedor = contenedorDestino || document.getElementById("resultadoConsultaVisitas");
     contenedor.replaceChildren();
     contenedor.hidden = false;
 
@@ -4375,7 +4419,7 @@ function iniciarReintentosSincronizacion() {
       });
   }
 
-  function mostrarResultadoCumplimiento(resultado) {
+  function mostrarResultadoCumplimiento(resultado, contextoConsulta) {
     resultadoCumplimientoSemanal.replaceChildren();
 
     const filasOrdenadas = [...(resultado.filas || [])].sort((a, b) =>
@@ -4532,6 +4576,110 @@ function iniciarReintentosSincronizacion() {
     reporte.appendChild(pie);
 
     resultadoCumplimientoSemanal.appendChild(reporte);
+
+    // Esta sección es exclusivamente interactiva y queda fuera del artículo PDF.
+    const consultaInteractiva = document.createElement("section");
+    consultaInteractiva.className = "cumplimiento-consulta-interactiva";
+
+    const tituloConsulta = document.createElement("h3");
+    tituloConsulta.textContent = "Consultar visitas por cliente";
+    consultaInteractiva.appendChild(tituloConsulta);
+
+    const ayudaConsulta = document.createElement("p");
+    ayudaConsulta.className = "note";
+    ayudaConsulta.textContent =
+      "Selecciona un cliente para ver las visitas realizadas durante esta semana.";
+    consultaInteractiva.appendChild(ayudaConsulta);
+
+    const listaClientes = document.createElement("div");
+    listaClientes.className = "cumplimiento-clientes-interactivos";
+
+    const detalleCliente = document.createElement("section");
+    detalleCliente.className = "resultado-consulta cumplimiento-detalle-cliente";
+    detalleCliente.hidden = true;
+    detalleCliente.setAttribute("aria-live", "polite");
+
+    filasOrdenadas.forEach(item => {
+      const botonCliente = document.createElement("button");
+      botonCliente.type = "button";
+      botonCliente.className = "cliente-cumplimiento-boton";
+      botonCliente.textContent = String(item.cliente || "");
+      botonCliente.setAttribute("aria-expanded", "false");
+
+      botonCliente.addEventListener("click", async () => {
+        if (botonCliente.disabled) return;
+
+        listaClientes.querySelectorAll(".cliente-cumplimiento-boton")
+          .forEach(boton => boton.setAttribute("aria-expanded", "false"));
+        botonCliente.setAttribute("aria-expanded", "true");
+        listaClientes.querySelectorAll(".cliente-cumplimiento-boton")
+          .forEach(boton => { boton.disabled = true; });
+
+        detalleCliente.replaceChildren();
+        detalleCliente.hidden = false;
+        const cargando = document.createElement("p");
+        cargando.className = "note";
+        cargando.textContent = "Consultando visitas de " + item.cliente + "...";
+        detalleCliente.appendChild(cargando);
+
+        try {
+          if (!navigator.onLine || !sessionTokenPWA) {
+            throw new Error("Se necesita conexión a Internet y una sesión válida para consultar las visitas.");
+          }
+
+          const respuestaVisitas = await solicitarServidor({
+            accion: "consultarVisitasPorPeriodo",
+            sessionToken: sessionTokenPWA,
+            cliente: item.cliente,
+            fechaDesde: contextoConsulta.fechaDesde,
+            operador: contextoConsulta.operador
+          });
+
+          if (!respuestaVisitas || !respuestaVisitas.ok ||
+              !Array.isArray(respuestaVisitas.visitas)) {
+            throw new Error(
+              respuestaVisitas?.error ||
+              "La respuesta de visitas del cliente no es válida."
+            );
+          }
+
+          mostrarResultadoConsulta(
+            respuestaVisitas.visitas,
+            "Semana del " + respuestaVisitas.semanaDesde +
+              " al " + respuestaVisitas.semanaHasta,
+            "",
+            detalleCliente
+          );
+
+          if (!respuestaVisitas.visitas.length) {
+            const avisoVacio = document.createElement("p");
+            avisoVacio.className = "note";
+            avisoVacio.textContent =
+              "No se registraron visitas para este cliente durante la semana seleccionada.";
+            detalleCliente.appendChild(avisoVacio);
+          }
+        } catch (errorVisitas) {
+          detalleCliente.replaceChildren();
+          detalleCliente.hidden = false;
+          const error = document.createElement("p");
+          error.className = "error visible";
+          error.textContent =
+            "No se pudieron consultar las visitas: " +
+            (errorVisitas?.message || String(errorVisitas));
+          detalleCliente.appendChild(error);
+        } finally {
+          listaClientes.querySelectorAll(".cliente-cumplimiento-boton")
+            .forEach(boton => { boton.disabled = false; });
+        }
+      });
+
+      listaClientes.appendChild(botonCliente);
+    });
+
+    consultaInteractiva.appendChild(listaClientes);
+    consultaInteractiva.appendChild(detalleCliente);
+    resultadoCumplimientoSemanal.appendChild(consultaInteractiva);
+
     prepararPDFParaCompartir();
   }
 
@@ -4960,7 +5108,10 @@ function iniciarReintentosSincronizacion() {
         }
       }
 
-      mostrarResultadoCumplimiento(respuesta);
+      mostrarResultadoCumplimiento(respuesta, {
+        fechaDesde: fechaDesde,
+        operador: operadorSeleccionado
+      });
       estadoCumplimientoSemanal.textContent =
         "Reporte consultado desde Google Sheets · Semana del " +
         fechaDesde + " al " +
