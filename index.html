@@ -1259,6 +1259,67 @@
     }
     .acciones-reporte .accion-reporte[hidden] { display: none !important; }
 
+    /* Fecha semanal: formato visible fijo y calendario nativo. */
+    .selector-fecha-cumplimiento {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+      width: 100%;
+      margin-top: 4px;
+    }
+    #fechaCumplimientoSemanalTexto {
+      flex: 1 1 auto;
+      width: auto;
+      min-width: 0;
+      margin: 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .control-calendario-cumplimiento {
+      position: relative;
+      flex: 0 0 44px;
+      width: 44px;
+      min-height: 38px;
+    }
+    .boton-calendario-cumplimiento {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 100%;
+      min-height: 38px;
+      margin: 0;
+      padding: 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #f1f5f9;
+      color: #075985;
+    }
+    .boton-calendario-cumplimiento svg {
+      width: 21px;
+      height: 21px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    #fechaCumplimientoSemanal {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .ayuda-fecha-cumplimiento {
+      margin: 5px 0 0;
+      font-size: 12px;
+    }
+
     /* Presentación del reporte semanal y formato de impresión PDF. */
     .btn-pdf-cumplimiento {
       background: #087E8B;
@@ -1599,8 +1660,26 @@
     </div>
     <div id="panelCumplimientoSemanal" hidden>
       <h3>Cumplimiento Semanal por Operador</h3>
-      <label for="fechaCumplimientoSemanal">Semana (selecciona el lunes)</label>
-      <input type="date" id="fechaCumplimientoSemanal">
+      <label for="fechaCumplimientoSemanalTexto">Semana (selecciona el lunes)</label>
+      <div class="selector-fecha-cumplimiento">
+        <input type="text" id="fechaCumplimientoSemanalTexto"
+               inputmode="numeric" autocomplete="off" maxlength="10"
+               placeholder="AAAA/MM/DD" aria-describedby="ayudaFechaCumplimiento">
+        <span class="control-calendario-cumplimiento">
+          <button type="button" class="boton-calendario-cumplimiento"
+                  aria-label="Abrir calendario para seleccionar el lunes" tabindex="-1">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="16" rx="2"></rect>
+              <path d="M16 3v4M8 3v4M3 10h18"></path>
+            </svg>
+          </button>
+          <input type="date" id="fechaCumplimientoSemanal"
+                 aria-label="Seleccionar lunes en el calendario">
+        </span>
+      </div>
+      <p id="ayudaFechaCumplimiento" class="note ayuda-fecha-cumplimiento">
+        Formato: AAAA/MM/DD. Selecciona siempre un lunes.
+      </p>
       <div id="filtroOperadorCumplimiento" hidden>
         <label for="operadorCumplimientoSemanal">Operador</label>
         <select id="operadorCumplimientoSemanal">
@@ -1844,7 +1923,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.1.2</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.1.3</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
@@ -4222,7 +4301,50 @@ function iniciarReintentosSincronizacion() {
       String(fecha.getDate()).padStart(2, "0");
   }
 
+  const fechaCumplimientoSemanalTexto =
+    document.getElementById("fechaCumplimientoSemanalTexto");
+
+  function mostrarFechaCumplimiento(fechaISO) {
+    fechaCumplimientoSemanalTexto.value =
+      String(fechaISO || "").replace(/-/g, "/");
+  }
+
+  function obtenerFechaISODesdeTextoCumplimiento() {
+    const texto = fechaCumplimientoSemanalTexto.value.trim();
+    const coincidencia = texto.match(/^(\\d{4})\\/(\\d{2})\\/(\\d{2})$/);
+    if (!coincidencia) return "";
+    const anio = Number(coincidencia[1]);
+    const mes = Number(coincidencia[2]);
+    const dia = Number(coincidencia[3]);
+    const fecha = new Date(anio, mes - 1, dia, 12);
+    if (fecha.getFullYear() !== anio ||
+        fecha.getMonth() !== mes - 1 ||
+        fecha.getDate() !== dia) return "";
+    return coincidencia[1] + "-" + coincidencia[2] + "-" + coincidencia[3];
+  }
+
+  function sincronizarFechaCumplimientoDesdeTexto() {
+    const fechaISO = obtenerFechaISODesdeTextoCumplimiento();
+    fechaCumplimientoSemanal.value = fechaISO;
+    return fechaISO;
+  }
+
   fechaCumplimientoSemanal.value = lunesSemanaActualCumplimiento();
+  mostrarFechaCumplimiento(fechaCumplimientoSemanal.value);
+
+  fechaCumplimientoSemanal.addEventListener("change", () => {
+    mostrarFechaCumplimiento(fechaCumplimientoSemanal.value);
+  });
+
+  fechaCumplimientoSemanalTexto.addEventListener("input", () => {
+    sincronizarFechaCumplimientoDesdeTexto();
+  });
+
+  fechaCumplimientoSemanalTexto.addEventListener("blur", () => {
+    const fechaISO = sincronizarFechaCumplimientoDesdeTexto();
+    if (fechaISO) mostrarFechaCumplimiento(fechaISO);
+  });
+
   function agregarCeldaCumplimiento(fila, valor, encabezado) {
     const celda = document.createElement(encabezado ? "th" : "td");
     celda.textContent = valor == null ? "" : String(valor);
@@ -4238,6 +4360,7 @@ function iniciarReintentosSincronizacion() {
     document.getElementById("btnDescargarCumplimientoSemanal").disabled = true;
     btnConsultarCumplimientoSemanal.disabled = false;
     fechaCumplimientoSemanal.value = lunesSemanaActualCumplimiento();
+    mostrarFechaCumplimiento(fechaCumplimientoSemanal.value);
     operadorCumplimientoSemanal.value = "";
     filtroOperadorCumplimiento.hidden = true;
   }
@@ -4767,7 +4890,7 @@ function iniciarReintentosSincronizacion() {
   btnConsultarCumplimientoSemanal.addEventListener("click", async () => {
     if (btnConsultarCumplimientoSemanal.disabled) return;
 
-    const fechaDesde = fechaCumplimientoSemanal.value;
+    const fechaDesde = sincronizarFechaCumplimientoDesdeTexto();
     if (!fechaDesde) {
       estadoCumplimientoSemanal.textContent = "Selecciona el lunes de la semana que deseas consultar.";
       return;
