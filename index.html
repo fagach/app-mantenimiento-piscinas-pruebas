@@ -2087,6 +2087,24 @@
   <p id="estadoAutorizacionFotos" class="note" aria-live="polite"></p>
 </div>
 
+<div
+  id="modalCumplimiento"
+  class="modal-cumplimiento"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="modalCumplimientoTitulo"
+  hidden>
+  <section class="modal-cumplimiento-panel">
+    <header class="modal-cumplimiento-cabecera">
+      <h2 id="modalCumplimientoTitulo">Visitas del cliente</h2>
+      <button type="button" id="btnCerrarModalCumplimiento"
+        class="modal-cumplimiento-cerrar"
+        aria-label="Cerrar detalle de visitas" title="Cerrar">×</button>
+    </header>
+    <div id="modalCumplimientoContenido"
+      class="modal-cumplimiento-contenido" aria-live="polite"></div>
+  </section>
+</div>
 </main>
 
 <script>
@@ -6657,24 +6675,7 @@ if ("serviceWorker" in navigator) {
   });
 }
 </script>
-<div
-  id="modalCumplimiento"
-  class="modal-cumplimiento"
-  role="dialog"
-  aria-modal="true"
-  aria-labelledby="modalCumplimientoTitulo"
-  hidden>
-  <section class="modal-cumplimiento-panel">
-    <header class="modal-cumplimiento-cabecera">
-      <h2 id="modalCumplimientoTitulo">Visitas del cliente</h2>
-      <button type="button" id="btnCerrarModalCumplimiento"
-        class="modal-cumplimiento-cerrar"
-        aria-label="Cerrar detalle de visitas" title="Cerrar">×</button>
-    </header>
-    <div id="modalCumplimientoContenido"
-      class="modal-cumplimiento-contenido" aria-live="polite"></div>
-  </section>
-</div>
+
 <iframe
   id="iframePuente"
   title="Comunicación segura con Apps Script"
