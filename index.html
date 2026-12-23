@@ -1844,7 +1844,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.1.1</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.1.2</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
@@ -3491,10 +3491,31 @@ function inicializarGoogleIdentity() {
 
       if (visita.fecha) {
         const fecha = document.createElement("p");
-        const fechaObj = new Date(visita.fecha);
-        const fechaHora = Number.isNaN(fechaObj.getTime())
-          ? visita.fecha
-          : [
+        const textoFecha = String(visita.fecha).trim();
+        const fechaDiaMesAnio = textoFecha.match(
+          /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[ T](\d{1,2}):(\d{2}):(\d{2}))?$/
+        );
+        const fechaAnioMesDia = textoFecha.match(
+          /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[ T](\d{1,2}):(\d{2}):(\d{2}))?$/
+        );
+        let fechaHora = textoFecha;
+
+        if (fechaDiaMesAnio) {
+          const [, dia, mes, anio, hora, minuto, segundo] = fechaDiaMesAnio;
+          fechaHora = `${anio}/${mes.padStart(2, "0")}/${dia.padStart(2, "0")}`;
+          if (hora !== undefined) {
+            fechaHora += ` ${hora.padStart(2, "0")}:${minuto}:${segundo}`;
+          }
+        } else if (fechaAnioMesDia) {
+          const [, anio, mes, dia, hora, minuto, segundo] = fechaAnioMesDia;
+          fechaHora = `${anio}/${mes.padStart(2, "0")}/${dia.padStart(2, "0")}`;
+          if (hora !== undefined) {
+            fechaHora += ` ${hora.padStart(2, "0")}:${minuto}:${segundo}`;
+          }
+        } else {
+          const fechaObj = new Date(textoFecha);
+          if (!Number.isNaN(fechaObj.getTime())) {
+            fechaHora = [
               fechaObj.getFullYear(),
               String(fechaObj.getMonth() + 1).padStart(2, "0"),
               String(fechaObj.getDate()).padStart(2, "0")
@@ -3503,6 +3524,9 @@ function inicializarGoogleIdentity() {
               String(fechaObj.getMinutes()).padStart(2, "0"),
               String(fechaObj.getSeconds()).padStart(2, "0")
             ].join(":");
+          }
+        }
+
         const operadorVisita = String(visita.operador || "").trim();
         fecha.textContent = "Fecha: " + fechaHora +
           (operadorVisita ? " - " + operadorVisita : "");
