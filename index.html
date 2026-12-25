@@ -1783,20 +1783,27 @@
       font-size: 13px;
     }
     .filtros-cumplimiento .control-calendario-cumplimiento {
-      flex: 0 0 20px;
-      width: 20px;
+      position: relative;
+      display: flex;
+      flex: 0 0 18px;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
       height: 26px;
       min-height: 26px;
       align-self: center;
     }
     .filtros-cumplimiento .boton-calendario-cumplimiento {
       display: flex;
+      flex: 0 0 18px;
       align-items: center;
       justify-content: center;
       box-sizing: border-box;
-      width: 20px;
+      width: 18px;
+      min-width: 0 !important;
       height: 26px;
       min-height: 26px;
+      margin: 0;
       padding: 0;
       border-radius: 4px;
     }
@@ -1807,8 +1814,8 @@
       height: 14px;
       margin: auto;
     }
-    .filtros-cumplimiento:focus-within + .acciones-cumplimiento {
-      margin-top: 120px;
+    .acciones-reporte.acciones-cumplimiento {
+      margin-top: 6px;
     }
     @media (max-width: 520px) {
       .filtros-cumplimiento {
@@ -1940,9 +1947,6 @@
                      aria-label="Seleccionar lunes en el calendario">
             </span>
           </div>
-          <p id="ayudaFechaCumplimiento" class="note ayuda-fecha-cumplimiento">
-            Formato: AAAA/MM/DD. Selecciona siempre un lunes.
-          </p>
         </div>
         <div id="filtroOperadorCumplimiento" hidden>
           <label for="operadorCumplimientoSemanal">Operador</label>
@@ -2188,7 +2192,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.2.18</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.2.19</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
