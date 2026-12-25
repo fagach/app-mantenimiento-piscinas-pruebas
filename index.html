@@ -2193,7 +2193,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.2.20</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.2.21</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
@@ -2467,7 +2467,7 @@ function normalizarClavePermiso(valor) {
     .replace(/[\u0300-\u036f]/g, "");
 }
 
-function tienePermisoSesion(nombrePermiso, valoresPermitidos = ["Sí"]) {
+function tienePermisoSesion(nombrePermiso, valoresPermitidos = ["Si"]) {
   if (!perfilSesion || !perfilSesion.permisos) return false;
 
   const clave = normalizarClavePermiso(nombrePermiso);
@@ -2475,10 +2475,10 @@ function tienePermisoSesion(nombrePermiso, valoresPermitidos = ["Sí"]) {
     acumulado[normalizarClavePermiso(nombre)] = perfilSesion.permisos[nombre];
     return acumulado;
   }, {});
-  const valor = String(permisosNormalizados[clave] || "").trim().toLowerCase();
+  const valor = normalizarClavePermiso(permisosNormalizados[clave]);
 
   return valoresPermitidos.some(permitido =>
-    valor === String(permitido || "").trim().toLowerCase()
+    valor === normalizarClavePermiso(permitido)
   );
 }
 
@@ -2488,7 +2488,7 @@ function actualizarAccesoFotografiasCollage() {
   const selector = document.querySelector("#seccionCollage .filtro-operador");
   const puedeVerFotografias = tienePermisoSesion(
     "fotografías",
-    ["Sí", "Solo propias"]
+    ["Si", "Solo propias"]
   );
   const puedeElegirOperador = tienePermisoSesion("elegir operador");
 
@@ -3112,7 +3112,7 @@ async function recibirCredencialGoogle(respuesta) {
         identidad.permisos["autorizar carpeta"];
 
       if (
-        String(permisoAutorizarCarpeta || "").trim().toLowerCase() !== "sí"
+        normalizarClavePermiso(permisoAutorizarCarpeta) !== "si"
       ) {
         throw new Error("Tu perfil no tiene permiso para autorizar la carpeta.");
       }
@@ -4473,7 +4473,7 @@ function iniciarReintentosSincronizacion() {
     }
 
     const puedeConsultarCumplimiento =
-      tienePermisoSesion("cumplimiento semanal", ["Sí", "Solo propio", "Solo propias"]);
+      tienePermisoSesion("cumplimiento semanal", ["Si", "Solo propias"]);
     const puedeElegirOperador =
       tienePermisoSesion("elegir operador");
 
