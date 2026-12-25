@@ -1723,7 +1723,7 @@
 
       .filtros-cumplimiento {
       display: grid;
-      grid-template-columns: 190px minmax(0, 37.5%);
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       align-items: end;
       gap: 8px 12px;
       margin: 10px 0 14px;
@@ -1745,7 +1745,11 @@
     .filtros-cumplimiento label {
       margin-top: 0;
       margin-bottom: 3px;
-      font-size: 14px;
+      font-size: 13px;
+    }
+    .filtros-cumplimiento .grupo-fecha-cumplimiento label {
+      white-space: nowrap;
+      font-size: 12px;
     }
     .filtros-cumplimiento input,
     .filtros-cumplimiento select {
@@ -1759,12 +1763,12 @@
     }
     .filtros-cumplimiento .selector-fecha-cumplimiento {
       gap: 6px;
-      width: 156px;
+      width: 170px;
       margin-top: 0;
     }
     .filtros-cumplimiento #fechaCumplimientoSemanalTexto {
-      flex: 0 0 116px;
-      width: 116px;
+      flex: 0 0 130px;
+      width: 130px;
       height: 34px;
       min-height: 34px;
       padding: 6px 8px;
@@ -1772,6 +1776,7 @@
     .filtros-cumplimiento #operadorCumplimientoSemanal {
       width: 100%;
       max-width: 100%;
+      font-size: 13px;
     }
     .filtros-cumplimiento .control-calendario-cumplimiento {
       flex-basis: 34px;
@@ -2167,7 +2172,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.2.7</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.2.8</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
