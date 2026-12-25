@@ -1725,7 +1725,7 @@
       display: grid;
       grid-template-columns: 140px minmax(0, 1fr);
       align-items: start;
-      gap: 8px 12px;
+      gap: 8px 20px;
       margin: 10px 0 14px;
       padding: 10px;
       border: 1px solid #d1d5db;
@@ -1741,6 +1741,8 @@
     }
     .filtros-cumplimiento #filtroOperadorCumplimiento {
       align-self: start;
+      width: calc(100% - 12px);
+      margin-left: 12px;
     }
     .filtros-cumplimiento label {
       margin-top: 0;
@@ -1775,7 +1777,7 @@
     }
     .filtros-cumplimiento #operadorCumplimientoSemanal {
       width: 100%;
-      max-width: 100%;
+      max-width: 180px;
       font-size: 13px;
     }
     .filtros-cumplimiento .control-calendario-cumplimiento {
@@ -2181,7 +2183,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.2.13</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.2.14</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
