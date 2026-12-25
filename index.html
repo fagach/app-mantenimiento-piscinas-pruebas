@@ -1764,8 +1764,10 @@
       font-size: 14px;
     }
     .filtros-cumplimiento .selector-fecha-cumplimiento {
-      gap: 6px;
-      width: 132px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      width: 131px;
       margin-top: 0;
     }
     .filtros-cumplimiento #fechaCumplimientoSemanalTexto {
@@ -1781,19 +1783,22 @@
       font-size: 13px;
     }
     .filtros-cumplimiento .control-calendario-cumplimiento {
-      flex-basis: 26px;
-      width: 26px;
-      min-height: 26px;
+      flex: 0 0 20px;
+      width: 20px;
+      height: 20px;
+      min-height: 20px;
+      align-self: center;
     }
     .filtros-cumplimiento .boton-calendario-cumplimiento {
       display: flex;
       align-items: center;
       justify-content: center;
       box-sizing: border-box;
-      width: 26px;
-      height: 26px;
-      min-height: 26px;
+      width: 20px;
+      height: 20px;
+      min-height: 20px;
       padding: 0;
+      border-radius: 4px;
     }
     .filtros-cumplimiento .boton-calendario-cumplimiento svg {
       display: block;
@@ -2183,7 +2188,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.2.15</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.2.16</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
