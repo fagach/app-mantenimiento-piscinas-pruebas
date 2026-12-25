@@ -1795,10 +1795,13 @@
     }
     .filtros-cumplimiento .boton-calendario-cumplimiento svg {
       display: block;
-      flex: 0 0 8.5px;
-      width: 8.5px;
-      height: 8.5px;
+      flex: 0 0 12px;
+      width: 12px;
+      height: 12px;
       margin: auto;
+    }
+    .filtros-cumplimiento:focus-within + .acciones-cumplimiento {
+      margin-top: 86px;
     }
     @media (max-width: 520px) {
       .filtros-cumplimiento {
@@ -2178,7 +2181,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.2.10</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.2.11</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
