@@ -1723,8 +1723,8 @@
 
       .filtros-cumplimiento {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      align-items: end;
+      grid-template-columns: 140px minmax(0, 1fr);
+      align-items: start;
       gap: 8px 12px;
       margin: 10px 0 14px;
       padding: 10px;
@@ -1740,7 +1740,7 @@
       grid-column: 1 / -1;
     }
     .filtros-cumplimiento #filtroOperadorCumplimiento {
-      align-self: end;
+      align-self: start;
     }
     .filtros-cumplimiento label {
       margin-top: 0;
@@ -1763,7 +1763,7 @@
     }
     .filtros-cumplimiento .selector-fecha-cumplimiento {
       gap: 6px;
-      width: 140px;
+      width: 132px;
       margin-top: 0;
     }
     .filtros-cumplimiento #fechaCumplimientoSemanalTexto {
@@ -1779,18 +1779,18 @@
       font-size: 13px;
     }
     .filtros-cumplimiento .control-calendario-cumplimiento {
-      flex-basis: 34px;
-      width: 34px;
-      min-height: 34px;
+      flex-basis: 26px;
+      width: 26px;
+      min-height: 26px;
     }
     .filtros-cumplimiento .boton-calendario-cumplimiento {
       display: flex;
       align-items: center;
       justify-content: center;
       box-sizing: border-box;
-      width: 34px;
-      height: 34px;
-      min-height: 34px;
+      width: 26px;
+      height: 26px;
+      min-height: 26px;
       padding: 0;
     }
     .filtros-cumplimiento .boton-calendario-cumplimiento svg {
@@ -1805,7 +1805,7 @@
     }
     @media (max-width: 520px) {
       .filtros-cumplimiento {
-        grid-template-columns: minmax(0, 1fr);
+        grid-template-columns: 140px minmax(0, 1fr);
       }
       .filtros-cumplimiento.sin-operador .grupo-fecha-cumplimiento {
         grid-column: auto;
@@ -2181,7 +2181,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.2.12</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.2.13</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
