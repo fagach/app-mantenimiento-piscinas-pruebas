@@ -2193,7 +2193,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.2.24</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.2.25</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
@@ -2925,8 +2925,10 @@ async function restaurarSesionGuardada() {
 }
 
 async function cerrarSesionVoluntaria() {
-  // Cierra también el historial visible y limpia el cliente seleccionado.
+  // Descarta cualquier visita que solo estuviera preparada y no guardada.
   limpiarConsultaVisitas(true);
+  formulario.reset();
+  limpiarParametrosVisita();
   const tokenAnterior = sessionTokenPWA;
   sessionTokenPWA = "";
   localStorage.removeItem(CLAVE_SESION_PWA);
@@ -6302,6 +6304,10 @@ async function mostrarRegistros() {
       ? "guardarFotoMantenimiento" : "guardarFotoNovedades");
 
     let archivoSeleccionado = null;
+
+    formulario.addEventListener("reset", () => {
+      archivoSeleccionado = null;
+    });
 
     botonGuardar.addEventListener("click", () => {
       guardarCopiaEnDispositivo(archivoSeleccionado, tipo);
