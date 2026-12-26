@@ -2193,7 +2193,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.2.23</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.2.24</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
@@ -2851,7 +2851,7 @@ async function restaurarSesionGuardada() {
     actualizarUbicacionBotonGoogle();
     estadoUsuario.textContent = "Sesión recuperada: " + resultado.correo + " — " + (perfilSesion.perfil || "No identificado") + ".";
     if (!tienePermisoSesion("Registrar", ["Si"])) {
-      estadoUsuario.textContent += " Tu perfil no está autorizado para registrar visitas (permiso Registrar = No).";
+      estadoUsuario.textContent += " Tu perfil no está autorizado para registrar visitas.";
     }
     actualizarContadorSesion();
     if (puedeAutorizarCarpeta) {
@@ -3162,7 +3162,7 @@ async function recibirCredencialGoogle(respuesta) {
     let correoGoogle = sesion.correo || "cuenta autorizada";
     estadoUsuario.textContent = "Sesión iniciada como " + correoGoogle + " — " + (perfilSesion.perfil || "No identificado") + ".";
     if (!tienePermisoSesion("Registrar", ["Si"])) {
-      estadoUsuario.textContent += " Tu perfil no está autorizado para registrar visitas (permiso Registrar = No).";
+      estadoUsuario.textContent += " Tu perfil no está autorizado para registrar visitas.";
     }
 
     // La lista se obtiene del servidor para esta sesión antes de habilitar el selector.
