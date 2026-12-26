@@ -2305,7 +2305,6 @@
     actualizarEstadoBotonConsulta();
   });
   ajustarAlturaCliente();
-  actualizarEstadoBotonConsulta();
 
   // Recibe los mismos parámetros entry.* que genera el enlace de WhatsApp.
   const parametrosVisita = new URLSearchParams(window.location.search);
@@ -2466,6 +2465,7 @@ const CLAVE_CIERRE_PENDIENTE = "sesionPWA12h_cierrePendiente";
 let sessionTokenPWA = localStorage.getItem(CLAVE_SESION_PWA) || "";
 let perfilSesion = null;
 let autenticacionEnCurso = false;
+actualizarEstadoBotonConsulta();
 // Conserva una solicitud de restauración que llegue mientras otra está en curso.
 let restauracionSesionSolicitada = false;
 
