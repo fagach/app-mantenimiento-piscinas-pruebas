@@ -2779,6 +2779,7 @@ async function restaurarSesionGuardada() {
     }
     perfilSesion = resultado;
     actualizarAccesoFotografiasCollage();
+    actualizarAccesoRegistro();
     document.getElementById("selectorClientesAsignados").hidden = hayParametrosVisita;
     // Con conexión, la fuente prioritaria es siempre la lista actual del servidor.
     // IndexedDB se utiliza como respaldo únicamente si falla la consulta online.
@@ -2821,7 +2822,7 @@ async function restaurarSesionGuardada() {
         }
         // La carga inicial terminó; el botón queda disponible para actualizar
         // manualmente la lista cuando se asigne un cliente nuevo.
-        botonCargarClientesAsignados.disabled = false;
+        botonCargarClientesAsignados.disabled = !actualizarAccesoRegistro();
       } catch (error) {
         console.warn("No se pudo actualizar la lista online:", error);
         const permisoDenegado = await limpiarClientesPorPermisoDenegado(error);
@@ -2836,7 +2837,7 @@ async function restaurarSesionGuardada() {
             (error.message || String(error)) +
             " Puedes volver a intentarlo con «Cargar mis clientes».";
         }
-        botonCargarClientesAsignados.disabled = false;
+        botonCargarClientesAsignados.disabled = !actualizarAccesoRegistro();
       }
     }
     actualizarAvisoInicioSesion();
@@ -2887,6 +2888,7 @@ async function restaurarSesionGuardada() {
         console.warn("No se pudo borrar la lista de la sesión vencida:", error)
       );
       perfilSesion = null;
+      actualizarAccesoRegistro();
       vaciarListaClientesAsignados("La sesión venció. Inicia sesión nuevamente para cargar tus clientes.");
       document.getElementById("selectorClientesAsignados").hidden = true;
       actualizarAccesoFotografiasCollage();
@@ -2931,6 +2933,7 @@ async function cerrarSesionVoluntaria() {
   );
   idTokenGoogle = null;
   perfilSesion = null;
+  actualizarAccesoRegistro();
   vaciarListaClientesAsignados("Sesión cerrada. Inicia sesión para cargar tus clientes.");
   actualizarAccesoFotografiasCollage();
   document.getElementById("selectorClientesAsignados").hidden = true;
@@ -3119,6 +3122,7 @@ async function recibirCredencialGoogle(respuesta) {
 
       perfilSesion = sesionActual;
       actualizarAccesoFotografiasCollage();
+      actualizarAccesoRegistro();
       idTokenGoogle = credencialGoogle;
       document.getElementById("botonGoogle").hidden = false;
       estadoUsuario.textContent =
@@ -3144,6 +3148,7 @@ async function recibirCredencialGoogle(respuesta) {
     actualizarContadorSesion();
     perfilSesion = sesion;
     actualizarAccesoFotografiasCollage();
+    actualizarAccesoRegistro();
     document.getElementById("selectorClientesAsignados").hidden = hayParametrosVisita;
     actualizarAvisoInicioSesion();
     idTokenGoogle = credencialGoogle;
@@ -3187,13 +3192,13 @@ async function recibirCredencialGoogle(respuesta) {
           correo: perfilSesion.correo,
           guardadoEn: Date.now()
         });
-        botonCargarClientesAsignados.disabled = false;
+        botonCargarClientesAsignados.disabled = !actualizarAccesoRegistro();
       } catch (error) {
         vaciarListaClientesAsignados(
           "No se pudo validar la lista. El selector permanece bloqueado. " +
           (error.message || String(error))
         );
-        botonCargarClientesAsignados.disabled = false;
+        botonCargarClientesAsignados.disabled = !actualizarAccesoRegistro();
       }
     }
 
@@ -4464,6 +4469,7 @@ function iniciarReintentosSincronizacion() {
         }
         perfilSesion = sesion;
         actualizarAccesoFotografiasCollage();
+        actualizarAccesoRegistro();
       } catch (error) {
         estadoCumplimientoSemanal.textContent =
           "No se pudo verificar tu perfil. Vuelve a intentarlo: " +
@@ -6342,6 +6348,12 @@ async function mostrarRegistros() {
       return;
     }
 
+    if (!actualizarAccesoRegistro()) {
+      estadoUsuario.textContent =
+        "Tu perfil no tiene permiso para registrar visitas.";
+      return;
+    }
+
     guardandoVisita = true;
     botonGuardarVisita.disabled = true;
 
@@ -6368,7 +6380,7 @@ async function mostrarRegistros() {
         estadoUsuario.textContent =
           "Registro rechazado: el cliente no pertenece a tu lista de clientes asignados.";
         guardandoVisita = false;
-        botonGuardarVisita.disabled = false;
+        actualizarAccesoRegistro();
         return;
       }
     }
@@ -6381,14 +6393,14 @@ async function mostrarRegistros() {
     if (!cantidadesValidas) {
       estado.textContent = "Revisa las cantidades marcadas antes de guardar.";
       guardandoVisita = false;
-      botonGuardarVisita.disabled = false;
+      actualizarAccesoRegistro();
       return;
     }
 
     if (!fotoMantenimientoSeleccionada) {
       estado.textContent = "Debes tomar o elegir la foto de mantenimiento antes de guardar.";
       guardandoVisita = false;
-      botonGuardarVisita.disabled = false;
+      actualizarAccesoRegistro();
       return;
     }
 
@@ -6512,7 +6524,7 @@ async function mostrarRegistros() {
         estado.textContent =
           "No se pudo confirmar el guardado local. Comprueba el espacio disponible del navegador antes de volver a intentarlo.";
         guardandoVisita = false;
-        botonGuardarVisita.disabled = false;
+        actualizarAccesoRegistro();
       }
     }
   });
@@ -6580,6 +6592,24 @@ async function mostrarRegistros() {
   // Selector de clientes programados: consulta y precarga datos del formulario.
   const botonCargarClientesAsignados =
     document.getElementById("btnCargarClientesAsignados");
+
+  function actualizarAccesoRegistro() {
+    const puedeRegistrar =
+      Boolean(sessionTokenPWA) &&
+      tienePermisoSesion("Registrar", ["Si"]);
+
+    if (!puedeRegistrar) {
+      botonCargarClientesAsignados.disabled = true;
+    }
+
+    botonGuardarVisita.disabled =
+      !puedeRegistrar ||
+      !visitaAutorizadaPorEnlace ||
+      guardandoVisita;
+
+    return puedeRegistrar;
+  }
+
   const campoClienteAsignado = document.getElementById("clienteAsignado");
   const estadoClientesAsignados =
     document.getElementById("estadoClientesAsignados");
@@ -6650,7 +6680,7 @@ async function mostrarRegistros() {
   async function restaurarSelectorOffline() {
     if (hayParametrosVisita || !sessionTokenPWA) return;
     document.getElementById("selectorClientesAsignados").hidden = false;
-    botonCargarClientesAsignados.disabled = false;
+    botonCargarClientesAsignados.disabled = !actualizarAccesoRegistro();
     campoClienteAsignado.disabled = true;
     enlaceIrClienteAsignado.hidden = true;
     const inicio = Number(localStorage.getItem(CLAVE_INICIO_SESION_PWA) || 0);
@@ -6692,12 +6722,12 @@ async function mostrarRegistros() {
         snapshot.clientes.length + " clientes."
       );
       // La copia local queda disponible y permite reintentar la actualización online.
-      botonCargarClientesAsignados.disabled = false;
+      botonCargarClientesAsignados.disabled = !actualizarAccesoRegistro();
     } catch (error) {
       vaciarListaClientesAsignados(
         "No se pudo leer o validar la lista guardada. El selector permanece bloqueado."
       );
-      botonCargarClientesAsignados.disabled = false;
+      botonCargarClientesAsignados.disabled = !actualizarAccesoRegistro();
       console.warn("Error al recuperar clientes offline:", error);
     }
   }
@@ -6706,6 +6736,12 @@ async function mostrarRegistros() {
     if (!sessionTokenPWA || !perfilSesion) {
       estadoClientesAsignados.textContent =
         "Inicia sesión con tu cuenta autorizada para cargar tus clientes.";
+      return;
+    }
+
+    if (!actualizarAccesoRegistro()) {
+      estadoUsuario.textContent =
+        "Tu perfil no tiene permiso para registrar visitas.";
       return;
     }
 
@@ -6764,7 +6800,7 @@ async function mostrarRegistros() {
       }
     } finally {
       // Mantener disponible la actualización manual después de cada consulta.
-      botonCargarClientesAsignados.disabled = false;
+      botonCargarClientesAsignados.disabled = !actualizarAccesoRegistro();
     }
   });
 
@@ -6791,7 +6827,7 @@ async function mostrarRegistros() {
     document.getElementById("operador").readOnly = true;
     document.getElementById("tipo").disabled = true;
     visitaAutorizadaPorEnlace = true;
-    botonGuardarVisita.disabled = false;
+    actualizarAccesoRegistro();
 
     const mapsUrl = validarEnlaceMapsCliente(clienteSeleccionado);
     if (mapsUrl) {
