@@ -2193,7 +2193,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.2.25</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.2.26</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
@@ -2264,6 +2264,23 @@
   const contenedorConsultaVisitas = document.getElementById("resultadoConsultaVisitas");
   let identificadorConsultaVisitas = 0;
 
+  function puedeConsultarVisitas() {
+    return Boolean(sessionTokenPWA) &&
+      tienePermisoSesion("Consultar visitas", ["Si", "Solo propias"]);
+  }
+
+  function actualizarAccesoConsultaVisitas() {
+    const permitido = puedeConsultarVisitas();
+    if (!permitido && !contenedorConsultaVisitas.hidden) {
+      identificadorConsultaVisitas++;
+      contenedorConsultaVisitas.hidden = true;
+      contenedorConsultaVisitas.replaceChildren();
+      botonConsultarVisitas.textContent = "Consultar últimas 5 visitas";
+    }
+    botonConsultarVisitas.disabled =
+      !permitido || !campoCliente.value.trim();
+  }
+
   function limpiarConsultaVisitas(limpiarCliente = false) {
     // Invalida cualquier consulta que siga esperando respuesta del servidor.
     identificadorConsultaVisitas++;
@@ -2274,12 +2291,11 @@
       campoCliente.value = "";
       ajustarAlturaCliente();
     }
-    botonConsultarVisitas.disabled = !campoCliente.value.trim();
+    actualizarAccesoConsultaVisitas();
   }
 
   function actualizarEstadoBotonConsulta() {
-    const hayCliente = Boolean(campoCliente.value.trim());
-    botonConsultarVisitas.disabled = !hayCliente;
+    actualizarAccesoConsultaVisitas();
   }
 
   campoCliente.addEventListener("input", () => {
@@ -3935,6 +3951,10 @@ function inicializarGoogleIdentity() {
   async function consultarVisitasCliente() {
     const boton = document.getElementById("btnConsultarVisitas");
     const contenedor = document.getElementById("resultadoConsultaVisitas");
+    if (!puedeConsultarVisitas()) {
+      limpiarConsultaVisitas();
+      return;
+    }
     if (!contenedor.hidden) {
       limpiarConsultaVisitas();
       return;
@@ -4002,7 +4022,8 @@ function inicializarGoogleIdentity() {
       contenedor.textContent = "No se pudo realizar la consulta: " + (error.message || String(error));
     } finally {
       if (identificadorConsulta === identificadorConsultaVisitas) {
-        boton.disabled = !campoCliente.value.trim();
+        boton.disabled =
+          !puedeConsultarVisitas() || !campoCliente.value.trim();
         boton.textContent = contenedor.hidden
           ? "Consultar últimas 5 visitas"
           : "Cerrar consulta";
@@ -6619,6 +6640,7 @@ async function mostrarRegistros() {
       !visitaAutorizadaPorEnlace ||
       guardandoVisita;
 
+    actualizarAccesoConsultaVisitas();
     return puedeRegistrar;
   }
 
