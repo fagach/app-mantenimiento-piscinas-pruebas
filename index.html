@@ -2193,7 +2193,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.2.26</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.2.27</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
@@ -4508,13 +4508,17 @@ function iniciarReintentosSincronizacion() {
     }
 
     const puedeConsultarCumplimiento =
-      tienePermisoSesion("cumplimiento semanal", ["Si", "Solo propias"]);
+      tienePermisoSesion("cumplimiento semanal", ["Si"]);
     const puedeElegirOperador =
-      tienePermisoSesion("elegir operador");
+      tienePermisoSesion("elegir operador", ["Si"]);
+    const soloOperadorPropio =
+      tienePermisoSesion("elegir operador", ["Solo propias"]);
+    const mostrarFiltroOperador =
+      puedeElegirOperador || soloOperadorPropio;
 
-    filtroOperadorCumplimiento.hidden = !puedeElegirOperador;
+    filtroOperadorCumplimiento.hidden = !mostrarFiltroOperador;
     document.getElementById("filtrosCumplimientoSemanal")
-      .classList.toggle("sin-operador", !puedeElegirOperador);
+      .classList.toggle("sin-operador", !mostrarFiltroOperador);
 
     if (!puedeConsultarCumplimiento) {
       estadoCumplimientoSemanal.textContent =
@@ -4522,8 +4526,30 @@ function iniciarReintentosSincronizacion() {
       return;
     }
 
-    // Los perfiles sin permiso para elegir operador no necesitan ni deben
-    // solicitar la lista global de operadores.
+    // "Solo propias" muestra únicamente el operador de la sesión.
+    // El servidor también impone este filtro y no acepta otro operador.
+    if (soloOperadorPropio) {
+      operadorCumplimientoSemanal.replaceChildren();
+      const nombreSesion = String(perfilSesion?.nombre || "").trim();
+      if (nombreSesion) {
+        const opcionPropia = document.createElement("option");
+        opcionPropia.value = nombreSesion;
+        opcionPropia.textContent = nombreSesion;
+        operadorCumplimientoSemanal.appendChild(opcionPropia);
+        operadorCumplimientoSemanal.value = nombreSesion;
+      }
+      operadorCumplimientoSemanal.disabled = true;
+      estadoCumplimientoSemanal.textContent = "";
+      requestAnimationFrame(() => {
+        const filtros = document.getElementById("filtrosCumplimientoSemanal");
+        filtros.scrollIntoView({ behavior: "smooth", block: "center" });
+        document.getElementById("fechaCumplimientoSemanalTexto").focus({ preventScroll: true });
+      });
+      return;
+    }
+
+    // Con "No" se oculta el selector y la consulta se realiza sin filtro
+    // de operador. No se solicita la lista global.
     if (!puedeElegirOperador) {
       operadorCumplimientoSemanal.replaceChildren();
       operadorCumplimientoSemanal.disabled = true;
@@ -5352,9 +5378,11 @@ function iniciarReintentosSincronizacion() {
     }
 
     const puedeConsultarCumplimiento =
-      tienePermisoSesion("cumplimiento semanal", ["Sí", "Solo propio", "Solo propias"]);
+      tienePermisoSesion("cumplimiento semanal", ["Si"]);
     const puedeElegirOperador =
-      tienePermisoSesion("elegir operador");
+      tienePermisoSesion("elegir operador", ["Si"]);
+    const soloOperadorPropio =
+      tienePermisoSesion("elegir operador", ["Solo propias"]);
 
     if (!puedeConsultarCumplimiento) {
       estadoCumplimientoSemanal.textContent =
@@ -5363,9 +5391,11 @@ function iniciarReintentosSincronizacion() {
       return;
     }
 
-    const operadorSeleccionado = puedeElegirOperador
-      ? operadorCumplimientoSemanal.value
-      : "";
+    const operadorSeleccionado = soloOperadorPropio
+      ? String(perfilSesion?.nombre || "").trim()
+      : puedeElegirOperador
+        ? operadorCumplimientoSemanal.value
+        : "";
 
     btnConsultarCumplimientoSemanal.disabled = true;
     estadoCumplimientoSemanal.textContent = "Consultando registros oficiales en Google Sheets...";
