@@ -2193,7 +2193,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.2.27</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.2.28</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
@@ -5387,6 +5387,13 @@ function iniciarReintentosSincronizacion() {
     if (!puedeConsultarCumplimiento) {
       estadoCumplimientoSemanal.textContent =
         "Tu perfil no tiene permiso para consultar el cumplimiento semanal.";
+      resultadoCumplimientoSemanal.replaceChildren();
+      return;
+    }
+
+    if (!puedeElegirOperador && !soloOperadorPropio) {
+      estadoCumplimientoSemanal.textContent =
+        "Necesitas el permiso «Elegir operador» para consultar este reporte.";
       resultadoCumplimientoSemanal.replaceChildren();
       return;
     }
