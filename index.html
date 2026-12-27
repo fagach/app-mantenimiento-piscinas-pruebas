@@ -2508,7 +2508,6 @@ function actualizarAccesoFotografiasCollage() {
 
   if (boton) boton.hidden = !puedeVerFotografias;
   if (selector) selector.hidden = !(puedeElegirOperador || soloOperadorPropio);
-  if (campoOperadorCollage) campoOperadorCollage.disabled = soloOperadorPropio;
 
   if (!puedeVerFotografias && seccion && !seccion.hidden) {
     seccion.hidden = true;
