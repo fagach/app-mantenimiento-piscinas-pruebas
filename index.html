@@ -4385,25 +4385,9 @@ function iniciarReintentosSincronizacion() {
 
     const puedeElegirOperador = tienePermisoSesion("elegir operador", ["Si"]);
     const soloOperadorPropio = tienePermisoSesion("elegir operador", ["Solo propias"]);
-    const nombreSesion = String(perfilSesion?.nombre || "").trim();
 
-    if (soloOperadorPropio) {
-      if (!nombreSesion) {
-        estadoCollage.textContent = "No se pudo identificar el operador de la sesión.";
-        return;
-      }
-      campoOperadorCollage.replaceChildren();
-      const opcionPropia = document.createElement("option");
-      opcionPropia.value = nombreSesion;
-      opcionPropia.textContent = nombreSesion;
-      campoOperadorCollage.appendChild(opcionPropia);
-      campoOperadorCollage.value = nombreSesion;
-      campoOperadorCollage.disabled = true;
-      operadoresCollageCargados = true;
-      return;
-    }
-
-    if (!puedeElegirOperador) {
+    // Con "No" no se muestra una lista ni se consulta al servidor.
+    if (!puedeElegirOperador && !soloOperadorPropio) {
       campoOperadorCollage.replaceChildren();
       campoOperadorCollage.disabled = true;
       estadoCollage.textContent =
@@ -4411,42 +4395,59 @@ function iniciarReintentosSincronizacion() {
       return;
     }
 
-    if (!sessionTokenPWA) {
-      estadoCollage.textContent = "Inicia sesión con Google para cargar los operadores.";
+    campoOperadorCollage.replaceChildren();
+    if (puedeElegirOperador) {
+      const opcionTodos = document.createElement("option");
+      opcionTodos.value = "";
+      opcionTodos.textContent = "Todos los operadores";
+      campoOperadorCollage.appendChild(opcionTodos);
+    }
+    campoOperadorCollage.disabled = true;
+
+    if (!navigator.onLine || !sessionTokenPWA) {
+      estadoCollage.textContent =
+        "Conéctate a Internet e inicia sesión para cargar los operadores.";
+      campoOperadorCollage.disabled = soloOperadorPropio;
       return;
     }
 
     cargaOperadoresCollageEnCurso = true;
-    campoOperadorCollage.disabled = true;
+    estadoCollage.textContent = "Cargando operadores...";
     try {
       const resultado = await solicitarServidor({
         accion: "listarOperadoresCollage",
         sessionToken: sessionTokenPWA
       });
-      if (!resultado || !resultado.ok) {
-        throw new Error(resultado?.error || "No se pudo cargar la lista de operadores.");
+
+      if (!resultado || !resultado.ok || !Array.isArray(resultado.operadores)) {
+        throw new Error(resultado?.error || "No se recibió la lista de operadores.");
       }
-      const seleccionActual = campoOperadorCollage.value;
-      campoOperadorCollage.replaceChildren();
-      const opcionTodos = document.createElement("option");
-      opcionTodos.value = "";
-      opcionTodos.textContent = "Todos los operadores";
-      campoOperadorCollage.appendChild(opcionTodos);
-      (resultado.operadores || []).forEach(nombre => {
+
+      const nombresOperadores = resultado.operadores
+        .map(nombre => String(nombre || "").trim())
+        .filter(Boolean);
+
+      // La lista del servidor es la autoridad: no agregar automáticamente
+      // el nombre de sesión si no cumple el criterio de operador disponible.
+      nombresOperadores.sort((a, b) => a.localeCompare(b, "es"));
+      nombresOperadores.forEach(nombreOperador => {
         const opcion = document.createElement("option");
-        opcion.value = nombre;
-        opcion.textContent = nombre;
+        opcion.value = nombreOperador;
+        opcion.textContent = nombreOperador;
         campoOperadorCollage.appendChild(opcion);
       });
-      campoOperadorCollage.value =
-        Array.from(campoOperadorCollage.options).some(opcion => opcion.value === seleccionActual)
-          ? seleccionActual
+
+      estadoCollage.textContent =
+        soloOperadorPropio && nombresOperadores.length === 0
+          ? "Tu usuario no tiene clientes asignados y no está disponible como operador."
           : "";
       operadoresCollageCargados = true;
     } catch (error) {
-      estadoCollage.textContent = error.message || "No se pudo cargar la lista de operadores.";
+      estadoCollage.textContent =
+        "No se pudieron cargar los operadores: " +
+        (error?.message || String(error));
     } finally {
-      campoOperadorCollage.disabled = false;
+      campoOperadorCollage.disabled = soloOperadorPropio;
       cargaOperadoresCollageEnCurso = false;
     }
   }
