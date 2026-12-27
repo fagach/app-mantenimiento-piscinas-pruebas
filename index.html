@@ -4606,7 +4606,7 @@ function iniciarReintentosSincronizacion() {
     estadoCumplimientoSemanal.textContent = "Cargando operadores...";
     try {
       const respuesta = await solicitarServidor({
-        accion: "listarOperadoresCollage",
+        accion: "listarOperadoresCumplimiento",
         sessionToken: sessionTokenPWA
       });
 
