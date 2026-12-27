@@ -2941,6 +2941,7 @@ async function restaurarSesionGuardada() {
 async function cerrarSesionVoluntaria() {
   // Descarta cualquier visita que solo estuviera preparada y no guardada.
   limpiarConsultaVisitas(true);
+  limpiarEstadoCollage_();
   formulario.reset();
   limpiarParametrosVisita();
   const tokenAnterior = sessionTokenPWA;
@@ -4348,6 +4349,7 @@ function iniciarReintentosSincronizacion() {
   const btnFotoSiguienteCollage = document.getElementById("btnFotoSiguienteCollage");
   let fotosParaCollage = [];
   let busquedaCollageEnCurso = false;
+  let generacionBusquedaCollage = 0;
   const originalesCollageCache = new Map();
   const originalesCollagePendientes = new Map();
   const MAX_ORIGINALES_CACHE_COLLAGE = 3;
@@ -4365,6 +4367,52 @@ function iniciarReintentosSincronizacion() {
   let inicioGestoVisorCollage = null;
   let distanciaInicialPinzaVisorCollage = 0;
   let escalaInicialPinzaVisorCollage = 1;
+
+  function limpiarEstadoCollage_() {
+    // Invalidar cualquier búsqueda pendiente para impedir que restaure resultados
+    // después de cerrar la sesión.
+    generacionBusquedaCollage++;
+    busquedaCollageEnCurso = false;
+    cargaOperadoresCollageEnCurso = false;
+    operadoresCollageCargados = false;
+    solicitudOriginalVisorCollage++;
+
+    if (!visorCollage.hidden) {
+      cerrarVisorCollage();
+    } else {
+      document.body.style.overflow = overflowBodyAntesVisorCollage;
+    }
+
+    visorCollage.hidden = true;
+    visorCollageImagen.removeAttribute("src");
+    visorCollageImagen.alt = "";
+    visorCollageContador.textContent = "";
+    visorCollageDetalle.textContent = "";
+    visorCollageEstadoOriginal.textContent = "";
+
+    galeriaCollage.replaceChildren();
+    descargasCollage.replaceChildren();
+    fotosParaCollage = [];
+    originalesCollageCache.clear();
+    originalesCollagePendientes.clear();
+
+    campoOperadorCollage.replaceChildren();
+    campoOperadorCollage.disabled = true;
+    campoFechaDesdeCollage.value = fechaLocalInputCollage();
+    campoFechaHastaCollage.value = fechaLocalInputCollage();
+
+    btnBuscarFotos.disabled = false;
+    btnGenerarCollage.disabled = true;
+    estadoCollage.textContent = "Inicia sesión para consultar fotografías.";
+
+    indiceFotoVisorCollage = -1;
+    punterosVisorCollage.clear();
+    modoGestoVisorCollage = "";
+    inicioGestoVisorCollage = null;
+    escalaVisorCollage = 1;
+    desplazamientoXVisorCollage = 0;
+    desplazamientoYVisorCollage = 0;
+  }
 
   function fechaLocalInputCollage() {
     const hoy = new Date();
@@ -5954,6 +6002,7 @@ function iniciarReintentosSincronizacion() {
     }
 
     busquedaCollageEnCurso = true;
+    const numeroBusqueda = ++generacionBusquedaCollage;
     btnBuscarFotos.disabled = true;
     btnGenerarCollage.disabled = true;
     galeriaCollage.replaceChildren();
@@ -5972,6 +6021,8 @@ function iniciarReintentosSincronizacion() {
           ? String(perfilSesion?.nombre || "").trim()
           : campoOperadorCollage.value
       });
+
+      if (numeroBusqueda !== generacionBusquedaCollage) return;
 
       if (!resultado || !resultado.ok) {
         throw new Error(resultado?.error || "No se pudo consultar el historial de fotografías.");
@@ -5995,6 +6046,8 @@ function iniciarReintentosSincronizacion() {
           sessionToken: sessionTokenPWA,
           ids: grupo.map(foto => foto.id)
         });
+
+        if (numeroBusqueda !== generacionBusquedaCollage) return;
 
         if (!respuestaGrupo || !respuestaGrupo.ok) {
           throw new Error(respuestaGrupo?.error || "No se pudieron recuperar las miniaturas.");
@@ -6040,10 +6093,14 @@ function iniciarReintentosSincronizacion() {
           " fotografías, pero Drive no proporcionó miniaturas utilizables.";
       }
     } catch (error) {
-      estadoCollage.textContent = "Error: " + (error.message || String(error));
+      if (numeroBusqueda === generacionBusquedaCollage) {
+        estadoCollage.textContent = "Error: " + (error.message || String(error));
+      }
     } finally {
-      busquedaCollageEnCurso = false;
-      btnBuscarFotos.disabled = false;
+      if (numeroBusqueda === generacionBusquedaCollage) {
+        busquedaCollageEnCurso = false;
+        btnBuscarFotos.disabled = false;
+      }
     }
   });
 
