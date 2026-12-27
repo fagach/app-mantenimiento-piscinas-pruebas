@@ -2193,7 +2193,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.2.28</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.2.29</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
@@ -2502,14 +2502,13 @@ function actualizarAccesoFotografiasCollage() {
   const boton = document.getElementById("btnAbrirCollage");
   const seccion = document.getElementById("seccionCollage");
   const selector = document.querySelector("#seccionCollage .filtro-operador");
-  const puedeVerFotografias = tienePermisoSesion(
-    "fotografías",
-    ["Si", "Solo propias"]
-  );
-  const puedeElegirOperador = tienePermisoSesion("elegir operador");
+  const puedeVerFotografias = tienePermisoSesion("fotografías", ["Si"]);
+  const puedeElegirOperador = tienePermisoSesion("elegir operador", ["Si"]);
+  const soloOperadorPropio = tienePermisoSesion("elegir operador", ["Solo propias"]);
 
   if (boton) boton.hidden = !puedeVerFotografias;
-  if (selector) selector.hidden = !puedeElegirOperador;
+  if (selector) selector.hidden = !(puedeElegirOperador || soloOperadorPropio);
+  if (campoOperadorCollage) campoOperadorCollage.disabled = soloOperadorPropio;
 
   if (!puedeVerFotografias && seccion && !seccion.hidden) {
     seccion.hidden = true;
@@ -4380,15 +4379,46 @@ function iniciarReintentosSincronizacion() {
 
   async function cargarOperadoresCollage() {
     if (operadoresCollageCargados || cargaOperadoresCollageEnCurso) return;
-    if (!tienePermisoSesion("fotografías", ["Sí", "Solo propias"])) {
+    if (!tienePermisoSesion("fotografías", ["Si"])) {
       estadoCollage.textContent = "Tu perfil no tiene permiso para consultar fotografías.";
       return;
     }
+
+    const puedeElegirOperador = tienePermisoSesion("elegir operador", ["Si"]);
+    const soloOperadorPropio = tienePermisoSesion("elegir operador", ["Solo propias"]);
+    const nombreSesion = String(perfilSesion?.nombre || "").trim();
+
+    if (soloOperadorPropio) {
+      if (!nombreSesion) {
+        estadoCollage.textContent = "No se pudo identificar el operador de la sesión.";
+        return;
+      }
+      campoOperadorCollage.replaceChildren();
+      const opcionPropia = document.createElement("option");
+      opcionPropia.value = nombreSesion;
+      opcionPropia.textContent = nombreSesion;
+      campoOperadorCollage.appendChild(opcionPropia);
+      campoOperadorCollage.value = nombreSesion;
+      campoOperadorCollage.disabled = true;
+      operadoresCollageCargados = true;
+      return;
+    }
+
+    if (!puedeElegirOperador) {
+      campoOperadorCollage.replaceChildren();
+      campoOperadorCollage.disabled = true;
+      estadoCollage.textContent =
+        "Tu perfil no tiene permiso «Elegir operador». No se puede buscar fotografías.";
+      return;
+    }
+
     if (!sessionTokenPWA) {
       estadoCollage.textContent = "Inicia sesión con Google para cargar los operadores.";
       return;
     }
+
     cargaOperadoresCollageEnCurso = true;
+    campoOperadorCollage.disabled = true;
     try {
       const resultado = await solicitarServidor({
         accion: "listarOperadoresCollage",
@@ -4397,29 +4427,27 @@ function iniciarReintentosSincronizacion() {
       if (!resultado || !resultado.ok) {
         throw new Error(resultado?.error || "No se pudo cargar la lista de operadores.");
       }
-      const puedeElegirOperador = tienePermisoSesion("elegir operador");
       const seleccionActual = campoOperadorCollage.value;
       campoOperadorCollage.replaceChildren();
-      if (puedeElegirOperador) {
-        const opcionTodos = document.createElement("option");
-        opcionTodos.value = "";
-        opcionTodos.textContent = "Todos";
-        campoOperadorCollage.appendChild(opcionTodos);
-      }
+      const opcionTodos = document.createElement("option");
+      opcionTodos.value = "";
+      opcionTodos.textContent = "Todos los operadores";
+      campoOperadorCollage.appendChild(opcionTodos);
       (resultado.operadores || []).forEach(nombre => {
         const opcion = document.createElement("option");
         opcion.value = nombre;
         opcion.textContent = nombre;
         campoOperadorCollage.appendChild(opcion);
       });
-      campoOperadorCollage.value = puedeElegirOperador &&
+      campoOperadorCollage.value =
         Array.from(campoOperadorCollage.options).some(opcion => opcion.value === seleccionActual)
           ? seleccionActual
-          : (puedeElegirOperador ? "" : (campoOperadorCollage.options[0]?.value || ""));
+          : "";
       operadoresCollageCargados = true;
     } catch (error) {
       estadoCollage.textContent = error.message || "No se pudo cargar la lista de operadores.";
     } finally {
+      campoOperadorCollage.disabled = false;
       cargaOperadoresCollageEnCurso = false;
     }
   }
@@ -4429,7 +4457,7 @@ function iniciarReintentosSincronizacion() {
   campoFechaHastaCollage.value = hoyCollage;
 
   document.getElementById("btnAbrirCollage").addEventListener("click", () => {
-    if (!tienePermisoSesion("fotografías", ["Sí", "Solo propias"])) {
+    if (!tienePermisoSesion("fotografías", ["Si"])) {
       estadoCollage.textContent = "Tu perfil no tiene permiso para consultar fotografías.";
       return;
     }
@@ -5927,8 +5955,15 @@ function iniciarReintentosSincronizacion() {
 
   btnBuscarFotos.addEventListener("click", async () => {
     if (busquedaCollageEnCurso) return;
-    if (!tienePermisoSesion("fotografías", ["Sí", "Solo propias"])) {
+    if (!tienePermisoSesion("fotografías", ["Si"])) {
       estadoCollage.textContent = "Tu perfil no tiene permiso para consultar fotografías.";
+      return;
+    }
+    const puedeElegirOperador = tienePermisoSesion("elegir operador", ["Si"]);
+    const soloOperadorPropio = tienePermisoSesion("elegir operador", ["Solo propias"]);
+    if (!puedeElegirOperador && !soloOperadorPropio) {
+      estadoCollage.textContent =
+        "Necesitas el permiso «Elegir operador» para buscar fotografías.";
       return;
     }
     if (!sessionTokenPWA) {
@@ -5958,7 +5993,9 @@ function iniciarReintentosSincronizacion() {
         sessionToken: sessionTokenPWA,
         fechaDesde: fechaDesde,
         fechaHasta: fechaHasta,
-        operador: campoOperadorCollage.value
+        operador: soloOperadorPropio
+          ? String(perfilSesion?.nombre || "").trim()
+          : campoOperadorCollage.value
       });
 
       if (!resultado || !resultado.ok) {
