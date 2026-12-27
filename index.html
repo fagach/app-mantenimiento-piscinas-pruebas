@@ -4553,31 +4553,10 @@ function iniciarReintentosSincronizacion() {
       return;
     }
 
-    // "Solo propias" muestra únicamente el operador de la sesión.
-    // El servidor también impone este filtro y no acepta otro operador.
-    if (soloOperadorPropio) {
-      operadorCumplimientoSemanal.replaceChildren();
-      const nombreSesion = String(perfilSesion?.nombre || "").trim();
-      if (nombreSesion) {
-        const opcionPropia = document.createElement("option");
-        opcionPropia.value = nombreSesion;
-        opcionPropia.textContent = nombreSesion;
-        operadorCumplimientoSemanal.appendChild(opcionPropia);
-        operadorCumplimientoSemanal.value = nombreSesion;
-      }
-      operadorCumplimientoSemanal.disabled = true;
-      estadoCumplimientoSemanal.textContent = "";
-      requestAnimationFrame(() => {
-        const filtros = document.getElementById("filtrosCumplimientoSemanal");
-        filtros.scrollIntoView({ behavior: "smooth", block: "center" });
-        document.getElementById("fechaCumplimientoSemanalTexto").focus({ preventScroll: true });
-      });
-      return;
-    }
-
-    // Con "No" se oculta el selector y la consulta se realiza sin filtro
-    // de operador. No se solicita la lista global.
-    if (!puedeElegirOperador) {
+    // "Solo propias" también consulta al servidor para comprobar que el
+    // usuario cumple el criterio de operador disponible.
+    // Con "No" se oculta el selector y no se solicita la lista.
+    if (!puedeElegirOperador && !soloOperadorPropio) {
       operadorCumplimientoSemanal.replaceChildren();
       operadorCumplimientoSemanal.disabled = true;
       estadoCumplimientoSemanal.textContent = "";
@@ -4590,16 +4569,18 @@ function iniciarReintentosSincronizacion() {
     }
 
     operadorCumplimientoSemanal.replaceChildren();
-    const opcionTodos = document.createElement("option");
-    opcionTodos.value = "";
-    opcionTodos.textContent = "Todos los operadores";
-    operadorCumplimientoSemanal.appendChild(opcionTodos);
+    if (puedeElegirOperador) {
+      const opcionTodos = document.createElement("option");
+      opcionTodos.value = "";
+      opcionTodos.textContent = "Todos los operadores";
+      operadorCumplimientoSemanal.appendChild(opcionTodos);
+    }
     operadorCumplimientoSemanal.disabled = true;
 
     if (!navigator.onLine || !sessionTokenPWA) {
       estadoCumplimientoSemanal.textContent =
         "Conéctate a Internet e inicia sesión para cargar los operadores.";
-      operadorCumplimientoSemanal.disabled = false;
+      operadorCumplimientoSemanal.disabled = soloOperadorPropio;
       return;
     }
 
@@ -4618,17 +4599,8 @@ function iniciarReintentosSincronizacion() {
         .map(nombre => String(nombre || "").trim())
         .filter(Boolean);
 
-      // El administrador también puede tener clientes asignados como operador.
-      const nombreSesion = String(perfilSesion?.nombre || "").trim();
-      if (
-        nombreSesion &&
-        !nombresOperadores.some(nombre =>
-          nombre.localeCompare(nombreSesion, "es", { sensitivity: "base" }) === 0
-        )
-      ) {
-        nombresOperadores.push(nombreSesion);
-      }
-
+      // La lista del servidor es la autoridad: no agregar automáticamente
+      // el nombre de sesión si no cumple el criterio de operador disponible.
       nombresOperadores.sort((a, b) => a.localeCompare(b, "es"));
       nombresOperadores.forEach(nombreOperador => {
         const opcion = document.createElement("option");
@@ -4637,13 +4609,16 @@ function iniciarReintentosSincronizacion() {
         operadorCumplimientoSemanal.appendChild(opcion);
       });
 
-      estadoCumplimientoSemanal.textContent = "";
+      estadoCumplimientoSemanal.textContent =
+        soloOperadorPropio && nombresOperadores.length === 0
+          ? "Tu usuario no tiene clientes asignados y no está disponible como operador."
+          : "";
     } catch (error) {
       estadoCumplimientoSemanal.textContent =
         "No se pudieron cargar los operadores: " +
         (error?.message || String(error));
     } finally {
-      operadorCumplimientoSemanal.disabled = false;
+      operadorCumplimientoSemanal.disabled = soloOperadorPropio;
       requestAnimationFrame(() => {
         const filtros = document.getElementById("filtrosCumplimientoSemanal");
         filtros.scrollIntoView({ behavior: "smooth", block: "center" });
