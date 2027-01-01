@@ -2343,7 +2343,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.2.33</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.2.34</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
@@ -4915,15 +4915,22 @@ function iniciarReintentosSincronizacion() {
         accion: "obtenerMiniaturasConsultaCliente",
         sessionToken: sessionTokenPWA,
         cliente, fechaDesde, fechaHasta,
-        ids: grupo.map(f => f.id)
+        ids: grupo.map(f => String(f.id))
       });
       if (!respuesta || !respuesta.ok || !Array.isArray(respuesta.miniaturas)) {
         throw new Error(respuesta?.error || "No se pudieron cargar las miniaturas.");
       }
       respuesta.miniaturas.forEach(item => {
-        if (item && item.ok && item.base64) {
-          miniaturas.set(item.id, "data:" + (item.mime || "image/jpeg") + ";base64," + item.base64);
-        }
+        if (!item || item.id == null) return;
+        // Apps Script entrega el contenido de Drive en "miniatura".
+        // Se admite también "base64" por compatibilidad con respuestas anteriores.
+        const contenido = item.miniatura || item.base64 || "";
+        if (typeof contenido !== "string" || !contenido.trim()) return;
+        const valor = contenido.trim();
+        const dataUrl = valor.startsWith("data:")
+          ? valor
+          : "data:" + (item.mime || "image/jpeg") + ";base64," + valor;
+        miniaturas.set(String(item.id), dataUrl);
       });
     }
     return miniaturas;
@@ -4936,7 +4943,7 @@ function iniciarReintentosSincronizacion() {
         "La consulta de fotografías requiere el permiso Elegir operador.";
       return;
     }
-    const miniatura = miniaturasConsultaClientePeriodo.get(foto.id);
+    const miniatura = miniaturasConsultaClientePeriodo.get(String(foto.id));
     if (!miniatura) {
       estadoVisitasClientePeriodo.textContent = "La miniatura de esta fotografía no está disponible.";
       return;
@@ -4987,15 +4994,43 @@ function iniciarReintentosSincronizacion() {
       fecha.textContent = "Fecha: " + fechaTextoVisitaCliente(visita.fecha) +
         (visita.operador ? " - " + visita.operador : "");
       tarjeta.appendChild(fecha);
-      if (Array.isArray(visita.actividades) && visita.actividades.length) {
+      const esActividadRealizada = valor => {
+        if (valor === true || valor === 1) return true;
+        const texto = String(valor == null ? "" : valor).trim().toLowerCase();
+        return ["true", "si", "sí", "1", "x"].includes(texto);
+      };
+      const actividades = [
+        ["aspirada", "Aspirada"],
+        ["cepillada", "Cepillada"],
+        ["limpiezaBordes", "Limpieza de bordes"],
+        ["limpiezaFiltro", "Limpieza de filtro"],
+        ["limpiezaCuba", "Limpieza de cuba"],
+        ["limpiezaImpulsor", "Limpieza de impulsor"],
+        ["bombaMantenimiento", "Bajada de nivel"]
+      ].filter(([campo]) => esActividadRealizada(visita[campo]))
+       .map(([, etiqueta]) => etiqueta);
+      if (actividades.length) {
         const p = document.createElement("p");
-        p.textContent = "Actividades realizadas: " + visita.actividades.join(", ");
+        p.textContent = "Actividades realizadas: " + actividades.join(", ");
         tarjeta.appendChild(p);
       }
-      if (Array.isArray(visita.productos) && visita.productos.length) {
+
+      const productos = [
+        ["cloro", "Cloro", "Lbs"],
+        ["pastilla", "Pastilla", "Unid"],
+        ["floculante", "Floculante", "Lts"],
+        ["sal", "Sal", "Kgs"]
+      ].map(([campo, nombre, unidad]) => {
+        const cantidad = String(visita[campo] == null ? "" : visita[campo]).trim();
+        return { nombre, unidad, cantidad };
+      }).filter(producto =>
+        producto.cantidad !== "" &&
+        !["0", "0,0", "0.0", "0,00", "0.00"].includes(producto.cantidad)
+      );
+      if (productos.length) {
         const p = document.createElement("p");
         p.textContent = "Productos utilizados: " +
-          visita.productos.map(x => x.nombre + ": " + x.cantidad).join(" · ");
+          productos.map(x => x.nombre + ": " + x.cantidad + " " + x.unidad).join(" · ");
         tarjeta.appendChild(p);
       }
       if (visita.observaciones) {
@@ -5048,12 +5083,12 @@ function iniciarReintentosSincronizacion() {
         estadoVisitasClientePeriodo.textContent = "Preparando el collage en este dispositivo...";
         try {
           const disponibles = fotosCollage
-            .filter(foto => miniaturasConsultaClientePeriodo.has(foto.id))
+            .filter(foto => miniaturasConsultaClientePeriodo.has(String(foto.id)))
             .map(foto => ({
               cliente: foto.cliente || cliente,
               fecha: fechaTextoVisitaCliente(foto.fecha),
               tipo: foto.tipo,
-              dataUrl: miniaturasConsultaClientePeriodo.get(foto.id)
+              dataUrl: miniaturasConsultaClientePeriodo.get(String(foto.id))
             }));
           if (!disponibles.length) throw new Error("No hay miniaturas disponibles para generar el collage.");
           const porPagina = 60;
