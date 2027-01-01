@@ -5344,6 +5344,9 @@ function iniciarReintentosSincronizacion() {
   }
 
   function limpiarEstadoReportes() {
+    if (typeof limpiarPanelVisitasClientePeriodo === "function") {
+      limpiarPanelVisitasClientePeriodo(true);
+    }
     panelCumplimientoSemanal.hidden = true;
     listaReportes.hidden = false;
     resultadoCumplimientoSemanal.replaceChildren();
