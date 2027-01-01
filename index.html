@@ -1955,8 +1955,16 @@
     }
     .campo-fecha-consulta-cliente .calendario-fecha-consulta-cliente {
       position:absolute; right:2px; top:2px; width:28px; height:28px;
-      margin:0; padding:2px; border:0; background:transparent;
-      cursor:pointer; color:inherit;
+      min-width:28px; margin:0; padding:2px; border:0;
+      background:transparent; cursor:pointer;
+      color:transparent; font-size:0; text-shadow:none;
+    }
+    .campo-fecha-consulta-cliente .calendario-fecha-consulta-cliente::-webkit-datetime-edit,
+    .campo-fecha-consulta-cliente .calendario-fecha-consulta-cliente::-webkit-datetime-edit-fields-wrapper {
+      display:none;
+    }
+    .campo-fecha-consulta-cliente .calendario-fecha-consulta-cliente::-webkit-calendar-picker-indicator {
+      opacity:1; margin:0; padding:0;
     }
     .visita-cliente-tarjeta {
       margin:5px 0; padding:7px 8px; border-radius:7px; background:#f8fafc;
@@ -2449,7 +2457,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.2.46</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.2.47</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
