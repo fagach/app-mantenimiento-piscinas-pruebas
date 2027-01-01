@@ -2433,7 +2433,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.2.42</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.2.43</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
@@ -5062,8 +5062,11 @@ function iniciarReintentosSincronizacion() {
       return;
     }
 
+    // Cada botón M/N debe abrir exclusivamente la fotografía seleccionada.
+    const fotoSeleccionadaId = foto && foto.id != null ? String(foto.id) : "";
     const fotosDisponibles = (fotosVisita || []).filter(item =>
-      item && miniaturasConsultaClientePeriodo.has(String(item.id))
+      item && String(item.id) === fotoSeleccionadaId &&
+      miniaturasConsultaClientePeriodo.has(String(item.id))
     ).map(item => ({
       ...item,
       cliente: item.cliente || cliente,
