@@ -863,8 +863,62 @@
     .modo-reportes #exportar,
     .modo-reportes #accesoGoogle,
     .modo-reportes #autorizacionFotos,
-    .modo-reportes #seccionCollage {
+    .modo-reportes #seccionCollage,
+    .modo-delegar #formulario,
+    .modo-delegar #estado,
+    .modo-delegar .titulo-visitas,
+    .modo-delegar .nota-registros,
+    .modo-delegar #lista,
+    .modo-delegar #exportar,
+    .modo-delegar #accesoGoogle,
+    .modo-delegar #autorizacionFotos,
+    .modo-delegar #seccionCollage,
+    .modo-delegar #seccionReportes {
       display: none !important;
+    }
+    .delegar-panel {
+      margin-top: 8px;
+      padding: 14px;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      background: #ffffff;
+    }
+    .delegar-panel h2 {
+      margin: 0 0 12px;
+      color: #075985;
+      font-size: 19px;
+    }
+    .delegar-bloque {
+      margin-top: 14px;
+      padding: 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      background: #f8fafc;
+    }
+    .delegar-bloque h3 {
+      margin: 0 0 8px;
+      color: #075985;
+      font-size: 16px;
+    }
+    .delegar-bloque textarea {
+      min-height: 76px;
+      resize: vertical;
+    }
+    .delegar-lista-vacia {
+      margin: 8px 0 0;
+      padding: 12px;
+      border: 1px dashed #cbd5e1;
+      border-radius: 8px;
+      background: #ffffff;
+      color: #64748b;
+      font-size: 14px;
+      text-align: center;
+    }
+    .delegar-volver {
+      display: block;
+      width: auto;
+      min-width: 130px;
+      margin: 14px auto 0;
     }
     .reportes-panel {
       margin-top: 8px;
@@ -2041,6 +2095,30 @@
   <p id="avisoSesionCaducada" role="alert" aria-live="assertive" hidden>
     INICIE SESIÓN PARA SINCRONIZAR
   </p>
+  <section id="seccionDelegarVisita" class="delegar-panel" hidden>
+    <h2>Delegar Visita</h2>
+    <p class="note">Solicita apoyo de otro operador para atender una visita.</p>
+
+    <section class="delegar-bloque" aria-labelledby="tituloNuevaDelegacion">
+      <h3 id="tituloNuevaDelegacion">Delegar una visita</h3>
+      <label for="clienteDelegar">Cliente</label>
+      <select id="clienteDelegar" disabled>
+        <option value="" selected>La selección de clientes se habilitará en el siguiente paso.</option>
+      </select>
+      <label for="comentarioDelegar">Comentario</label>
+      <textarea id="comentarioDelegar" rows="3" maxlength="500"
+                placeholder="Describe brevemente qué apoyo necesita este cliente." required></textarea>
+      <button type="button" id="btnPublicarDelegacion" disabled>Publicar delegación</button>
+      <p class="note">La publicación estará disponible cuando se conecte esta pantalla con el servidor.</p>
+    </section>
+
+    <section class="delegar-bloque" aria-labelledby="tituloDelegacionesDisponibles">
+      <h3 id="tituloDelegacionesDisponibles">Visitas disponibles</h3>
+      <p class="delegar-lista-vacia">Las delegaciones disponibles se mostrarán aquí cuando se habilite la consulta al servidor.</p>
+    </section>
+
+    <button type="button" class="secondary delegar-volver" id="btnVolverDeDelegar">Volver</button>
+  </section>
   <section id="seccionCollage" class="collage-panel" hidden>
     <h2>Fotografías y collage</h2>
     <p class="note">Busca las fotografías por fecha de visita y operador. Se incluirán las fotos de mantenimiento y novedades.</p>
@@ -2462,7 +2540,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.2.50</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.2.51</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
@@ -4599,6 +4677,22 @@ function iniciarReintentosSincronizacion() {
   // Pantalla independiente de Fotografías y collage.
   const mainApp = document.querySelector("main");
   const seccionCollage = document.getElementById("seccionCollage");
+  const seccionDelegarVisita = document.getElementById("seccionDelegarVisita");
+
+  document.getElementById("btnDelegarVisita").addEventListener("click", () => {
+    mainApp.classList.remove("modo-collage", "modo-reportes");
+    seccionCollage.hidden = true;
+    document.getElementById("seccionReportes").hidden = true;
+    mainApp.classList.add("modo-delegar");
+    seccionDelegarVisita.hidden = false;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  document.getElementById("btnVolverDeDelegar").addEventListener("click", () => {
+    mainApp.classList.remove("modo-delegar");
+    seccionDelegarVisita.hidden = true;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
   const campoFechaDesdeCollage = document.getElementById("collageFechaDesde");
   const campoFechaHastaCollage = document.getElementById("collageFechaHasta");
   const campoOperadorCollage = document.getElementById("collageOperador");
