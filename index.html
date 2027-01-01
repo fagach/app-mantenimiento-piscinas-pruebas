@@ -2542,7 +2542,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.2.53</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.2.54</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
@@ -4805,6 +4805,16 @@ function iniciarReintentosSincronizacion() {
   document.getElementById("btnVolverDeDelegar").addEventListener("click", () => {
     mainApp.classList.remove("modo-delegar");
     seccionDelegarVisita.hidden = true;
+
+    // Limpiar los datos y mensajes temporales al salir de la sección.
+    selectorClienteDelegar.value = "";
+    campoComentarioDelegar.value = "";
+    selectorClienteDelegar.removeAttribute("aria-invalid");
+    campoComentarioDelegar.removeAttribute("aria-invalid");
+    estadoValidacionDelegar.textContent =
+      "Selecciona un cliente y escribe un comentario para validar la solicitud.";
+    btnPublicarDelegacion.disabled = true;
+
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
   const campoFechaDesdeCollage = document.getElementById("collageFechaDesde");
