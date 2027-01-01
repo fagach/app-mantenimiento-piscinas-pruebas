@@ -4678,7 +4678,7 @@ function iniciarReintentosSincronizacion() {
   }
 
   function validarFechaTextoConsultaCliente(valor) {
-    const m = String(valor || "").trim().match(/^(\\d{4})\\/(\\d{2})\\/(\\d{2})$/);
+    const m = String(valor || "").trim().match(/^(\d{4})\/(\d{2})\/(\d{2})$/);
     if (!m) return "";
     const anio = Number(m[1]), mes = Number(m[2]), dia = Number(m[3]);
     const f = new Date(anio, mes - 1, dia, 12);
@@ -4688,9 +4688,9 @@ function iniciarReintentosSincronizacion() {
 
   function normalizarFechaVisitaConsultaCliente(valor) {
     const t = String(valor || "").trim();
-    const m = t.match(/^(\\d{4})[-/](\\d{2})[-/](\\d{2})/);
+    const m = t.match(/^(\d{4})[-/](\d{2})[-/](\d{2})/);
     if (m) return m[1] + "-" + m[2] + "-" + m[3];
-    const d = t.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})/);
+    const d = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
     return d ? d[3] + "-" + d[2].padStart(2, "0") + "-" + d[1].padStart(2, "0") : "";
   }
 
@@ -4824,7 +4824,7 @@ function iniciarReintentosSincronizacion() {
 
   function fechaTextoVisitaCliente(valor) {
     const t = String(valor || "").trim();
-    const m = t.match(/^(\\d{4})[-/](\\d{1,2})[-/](\\d{1,2})(?:[ T](\\d{1,2}):(\\d{2}):(\\d{2}))?/);
+    const m = t.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[ T](\d{1,2}):(\d{2}):(\d{2}))?/);
     if (m) return m[1] + "/" + m[2].padStart(2, "0") + "/" +
       m[3].padStart(2, "0") + (m[4] ? " " + m[4].padStart(2, "0") + ":" + m[5] + ":" + m[6] : "");
     return t;
