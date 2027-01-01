@@ -590,6 +590,13 @@
       font-size: 14px;
       overflow-wrap: anywhere;
     }
+    /* El atributo hidden debe prevalecer sobre display:flex del overlay. */
+    .galeria-consulta-cliente-overlay[hidden] {
+      display:none !important;
+    }
+    .galeria-consulta-cliente-overlay:not([hidden]) {
+      display:flex;
+    }
     .galeria-consulta-cliente-overlay {
       position:fixed; inset:0; z-index:9999;
       display:flex; justify-content:center; align-items:flex-start;
@@ -2426,7 +2433,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.2.41</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.2.42</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
