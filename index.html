@@ -599,13 +599,25 @@
       background: rgba(15, 23, 42, .96);
     }
     .galeria-consulta-cliente-panel {
-      width: 100%;
-      max-width: 760px;
-      min-height: 100%;
-      margin: 0 auto;
-      padding: 10px;
-      border-radius: 10px;
-      background: #f8fafc;
+      box-sizing:border-box; width:100%; max-width:540px;
+      min-height:100%; margin:0 auto; padding:10px;
+      border-radius:10px; background:#f8fafc;
+    }
+    .galeria-consulta-cliente-panel .collage-galeria {
+      grid-template-columns:repeat(auto-fill,minmax(125px,1fr));
+      gap:8px; max-width:100%;
+    }
+    .galeria-consulta-cliente-panel .collage-foto {
+      display:flex; flex-direction:column; align-items:center;
+      min-width:0; padding:5px;
+    }
+    .galeria-consulta-cliente-panel .collage-foto img {
+      box-sizing:border-box; width:auto; height:auto;
+      max-width:100%; max-height:145px; aspect-ratio:auto;
+      object-fit:contain; margin:0 auto;
+    }
+    .galeria-consulta-cliente-panel .collage-foto p {
+      width:100%; text-align:center;
     }
     .galeria-consulta-cliente-cabecera {
       display: flex;
@@ -618,14 +630,11 @@
       font-size: 16px;
     }
     .galeria-consulta-cliente-cabecera button {
-      width: 42px;
-      height: 42px;
-      border: 0;
-      border-radius: 8px;
-      background: #334155;
-      color: #fff;
-      font-size: 25px;
-      cursor: pointer;
+      display:inline-flex; align-items:center; justify-content:center;
+      width:27px; min-width:27px; height:27px; min-height:27px;
+      margin:0; padding:0; border:0; border-radius:50%;
+      background:#dc2626; color:#fff; font-size:19px; line-height:1;
+      box-shadow:none; cursor:pointer;
     }
     .collage-galeria {
       display: grid;
@@ -1934,14 +1943,20 @@
     .visita-cliente-tarjeta h4 { margin:0 0 3px; font-size:12px; }
     .visita-cliente-tarjeta p { margin:2px 0; font-size:12px; line-height:1.2; }
     .visita-cliente-fotos {
-      display:flex; justify-content:flex-start; align-items:center;
+      display:flex; justify-content:flex-end; align-items:center;
       gap:4px; margin-top:4px; padding:0;
     }
     .visita-cliente-foto {
       display:inline-flex; align-items:center; justify-content:center;
-      width:22px; min-width:22px; min-height:22px; height:22px; margin:0; padding:2px;
+      gap:1px; width:22px; min-width:22px; min-height:22px; height:22px;
+      margin:0; padding:2px; flex:0 0 22px;
       border:1px solid #cbd5e1; border-radius:5px; background:#e0f2fe;
-      color:#075985; font-size:11px; font-weight:700; line-height:1; box-shadow:none;
+      color:#075985; font-size:9px; font-weight:700; line-height:1; box-shadow:none;
+    }
+    .visita-cliente-foto svg {
+      display:block; width:9px; height:9px; flex:0 0 9px;
+      fill:none; stroke:currentColor; stroke-width:2;
+      stroke-linecap:round; stroke-linejoin:round;
     }
     .visita-cliente-collage {
       margin:9px 0; padding:9px; border:1px solid #cbd5e1;
@@ -2393,7 +2408,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.2.37</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.2.38</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
@@ -5149,7 +5164,17 @@ function iniciarReintentosSincronizacion() {
           const boton = document.createElement("button");
           boton.type = "button";
           boton.className = "visita-cliente-foto";
-          boton.textContent = tipo === "Mantenimiento" ? "M" : "N";
+          const camara = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+          camara.setAttribute("viewBox", "0 0 24 24");
+          camara.setAttribute("aria-hidden", "true");
+          const cuerpoCamara = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          cuerpoCamara.setAttribute("d", "M4 7h3l1.5-2h7L17 7h3v12H4z");
+          const lenteCamara = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          lenteCamara.setAttribute("cx", "12");
+          lenteCamara.setAttribute("cy", "13");
+          lenteCamara.setAttribute("r", "3.2");
+          camara.append(cuerpoCamara, lenteCamara);
+          boton.append(camara, document.createTextNode(tipo === "Mantenimiento" ? "M" : "N"));
           boton.title = tipo === "Mantenimiento" ? "Ver foto de Mantenimiento" : "Ver foto de Novedades";
           boton.setAttribute("aria-label", boton.title);
           boton.addEventListener("click", () => abrirFotoConsultaCliente(foto, fotosVisita, cliente, desde, hasta));
