@@ -2343,7 +2343,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.2.32</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.2.33</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
@@ -4498,6 +4498,7 @@ function iniciarReintentosSincronizacion() {
   const btnFotoAnteriorCollage = document.getElementById("btnFotoAnteriorCollage");
   const btnFotoSiguienteCollage = document.getElementById("btnFotoSiguienteCollage");
   let fotosParaCollage = [];
+  let contextoVisorCollage = null;
   let busquedaCollageEnCurso = false;
   let generacionBusquedaCollage = 0;
   const originalesCollageCache = new Map();
@@ -4928,36 +4929,32 @@ function iniciarReintentosSincronizacion() {
     return miniaturas;
   }
 
-  async function abrirFotoConsultaCliente(foto, cliente, fechaDesde, fechaHasta) {
+  function abrirFotoConsultaCliente(foto, cliente, fechaDesde, fechaHasta) {
     if (!tienePermisoSesion("fotografías", ["Si"])) return;
     if (!tienePermisoSesion("elegir operador", ["Si", "Solo propias"])) {
       estadoVisitasClientePeriodo.textContent =
         "La consulta de fotografías requiere el permiso Elegir operador.";
       return;
     }
-    estadoVisitasClientePeriodo.textContent = "Cargando fotografía original...";
-    try {
-      const respuesta = await solicitarServidor({
-        accion: "obtenerFotoOriginalConsultaCliente",
-        sessionToken: sessionTokenPWA,
-        cliente, fechaDesde, fechaHasta, id: foto.id
-      });
-      if (!respuesta || !respuesta.ok || !respuesta.base64) {
-        throw new Error(respuesta?.error || "No se pudo recuperar la fotografía.");
-      }
-      const mime = String(respuesta.mime || "").toLowerCase();
-      if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(mime)) {
-        throw new Error("El formato de la fotografía no es compatible.");
-      }
-      imagenVisorFotoConsultaCliente.src = "data:" + mime + ";base64," + respuesta.base64;
-      detalleVisorFotoConsultaCliente.textContent =
-        [fechaTextoVisitaCliente(foto.fecha), foto.tipo, foto.operador].filter(Boolean).join(" · ");
-      visorFotoConsultaCliente.hidden = false;
-      estadoVisitasClientePeriodo.textContent = "";
-    } catch (error) {
-      estadoVisitasClientePeriodo.textContent =
-        "No se pudo abrir la fotografía: " + (error?.message || String(error));
+    const miniatura = miniaturasConsultaClientePeriodo.get(foto.id);
+    if (!miniatura) {
+      estadoVisitasClientePeriodo.textContent = "La miniatura de esta fotografía no está disponible.";
+      return;
     }
+    const fotoVisor = {
+      ...foto,
+      cliente: foto.cliente || cliente,
+      fecha: fechaTextoVisitaCliente(foto.fecha),
+      dataUrl: miniatura
+    };
+    estadoVisitasClientePeriodo.textContent = "";
+    abrirVisorCollage(0, {
+      origen: "consultaCliente",
+      fotos: [fotoVisor],
+      cliente,
+      fechaDesde,
+      fechaHasta
+    });
   }
 
   function renderizarVisitasClientePeriodo(visitas, fotos, cliente, desde, hasta) {
@@ -6191,11 +6188,16 @@ function iniciarReintentosSincronizacion() {
     aplicarTransformacionVisorCollage();
   }
 
+  function obtenerFotosActivasVisorCollage() {
+    return contextoVisorCollage?.fotos || fotosParaCollage;
+  }
+
   function esSolicitudOriginalVisorVigente(numeroSolicitud, indice, foto) {
+    const fotosActivas = obtenerFotosActivasVisorCollage();
     return !visorCollage.hidden &&
       solicitudOriginalVisorCollage === numeroSolicitud &&
       indiceFotoVisorCollage === indice &&
-      fotosParaCollage[indice] === foto;
+      fotosActivas[indice] === foto;
   }
 
   async function cargarOriginalVisorCollage(foto, indice, numeroSolicitud) {
@@ -6222,11 +6224,22 @@ function iniciarReintentosSincronizacion() {
         let promesa = originalesCollagePendientes.get(id);
 
         if (!promesa) {
-          promesa = solicitarServidor({
-            accion: "obtenerFotoOriginalCollage",
-            sessionToken: sessionTokenPWA,
-            id: id
-          }).then(resultado => {
+          const contexto = contextoVisorCollage;
+          const solicitudOriginal = contexto?.origen === "consultaCliente"
+            ? {
+                accion: "obtenerFotoOriginalConsultaCliente",
+                sessionToken: sessionTokenPWA,
+                cliente: contexto.cliente,
+                fechaDesde: contexto.fechaDesde,
+                fechaHasta: contexto.fechaHasta,
+                id: id
+              }
+            : {
+                accion: "obtenerFotoOriginalCollage",
+                sessionToken: sessionTokenPWA,
+                id: id
+              };
+          promesa = solicitarServidor(solicitudOriginal).then(resultado => {
             if (!resultado || !resultado.ok || !resultado.base64) {
               throw new Error(
                 resultado?.error || "El servidor no devolvió la fotografía original."
@@ -6282,7 +6295,8 @@ function iniciarReintentosSincronizacion() {
   }
 
   function actualizarContenidoVisorCollage() {
-    const foto = fotosParaCollage[indiceFotoVisorCollage];
+    const fotosActivas = obtenerFotosActivasVisorCollage();
+    const foto = fotosActivas[indiceFotoVisorCollage];
     if (!foto) return;
 
     const numeroSolicitud = ++solicitudOriginalVisorCollage;
@@ -6291,21 +6305,23 @@ function iniciarReintentosSincronizacion() {
     visorCollageImagen.alt = (foto.cliente || "Cliente") + " — " +
       (foto.tipo || "Fotografía");
     visorCollageContador.textContent =
-      (indiceFotoVisorCollage + 1) + " de " + fotosParaCollage.length;
+      (indiceFotoVisorCollage + 1) + " de " + fotosActivas.length;
 
     visorCollageDetalle.textContent =
       formatearFechaTipoFotoCollage(foto);
 
     btnFotoAnteriorCollage.disabled = indiceFotoVisorCollage <= 0;
     btnFotoSiguienteCollage.disabled =
-      indiceFotoVisorCollage >= fotosParaCollage.length - 1;
+      indiceFotoVisorCollage >= fotosActivas.length - 1;
     reiniciarZoomVisorCollage();
 
     cargarOriginalVisorCollage(foto, indiceFotoVisorCollage, numeroSolicitud);
   }
 
-  function abrirVisorCollage(indice) {
-    if (indice < 0 || indice >= fotosParaCollage.length) return;
+  function abrirVisorCollage(indice, contexto) {
+    const fotosActivas = contexto?.fotos || fotosParaCollage;
+    if (indice < 0 || indice >= fotosActivas.length) return;
+    contextoVisorCollage = contexto || null;
 
     posicionScrollAntesVisorCollage = window.scrollY;
     overflowBodyAntesVisorCollage = document.body.style.overflow;
@@ -6327,6 +6343,7 @@ function iniciarReintentosSincronizacion() {
     punterosVisorCollage.clear();
     modoGestoVisorCollage = "";
     indiceFotoVisorCollage = -1;
+    contextoVisorCollage = null;
 
     requestAnimationFrame(() => {
       window.scrollTo(0, posicionScrollAntesVisorCollage);
@@ -6341,8 +6358,9 @@ function iniciarReintentosSincronizacion() {
   }
 
   function cambiarFotoVisorCollage(direccion) {
+    const fotosActivas = obtenerFotosActivasVisorCollage();
     const nuevoIndice = indiceFotoVisorCollage + direccion;
-    if (nuevoIndice < 0 || nuevoIndice >= fotosParaCollage.length) return;
+    if (nuevoIndice < 0 || nuevoIndice >= fotosActivas.length) return;
     indiceFotoVisorCollage = nuevoIndice;
     actualizarContenidoVisorCollage();
   }
