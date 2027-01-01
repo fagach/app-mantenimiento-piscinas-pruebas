@@ -1861,27 +1861,50 @@
     .visita-cliente-collage button { width:auto; }
     .visita-cliente-descargas { display:grid; gap:7px; margin-top:8px; }
     .visita-cliente-descargas a { overflow-wrap:anywhere; }
-    /* Reporte 2: filtros compactos y selector de cliente en una sola línea. */
-    .selector-cliente-visitas-periodo { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .selector-cliente-visitas-periodo option { white-space:nowrap; }
+    /* Reporte 2: filtros y resultados compactos. */
     .filtros-visitas-cliente {
-      grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr);
-      gap:7px; margin:8px 0; padding:8px;
+      display:flex; flex-direction:column; gap:7px;
+      margin:7px 0; padding:7px;
     }
-    .filtros-visitas-cliente input[type="date"] {
-      min-width:0; padding:6px 4px; font-size:12px;
+    .cliente-visitas-periodo-en-linea {
+      display:flex; align-items:center; gap:7px; width:100%; min-width:0;
+    }
+    .cliente-visitas-periodo-en-linea label {
+      flex:0 0 auto; width:auto; margin:0; white-space:nowrap;
+    }
+    .cliente-visitas-periodo-en-linea select {
+      flex:1 1 auto; width:1%; min-width:0; margin:0;
+    }
+    .selector-cliente-visitas-periodo {
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    }
+    .selector-cliente-visitas-periodo option { white-space:nowrap; }
+    .fechas-visitas-periodo-en-linea {
+      display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+      gap:8px; width:100%;
+    }
+    .fechas-visitas-periodo-en-linea > div { min-width:0; }
+    .fechas-visitas-periodo-en-linea label {
+      display:block; margin:0 0 2px; white-space:nowrap; font-size:11px;
+    }
+    .fechas-visitas-periodo-en-linea input[type="date"] {
+      box-sizing:border-box; width:100%; min-width:0; height:32px;
+      margin:0; padding:4px; font-size:12px;
     }
     .visita-cliente-tarjeta {
-      margin:7px 0; padding:9px; border-radius:8px; background:#f8fafc;
+      margin:5px 0; padding:7px 8px; border-radius:7px; background:#f8fafc;
     }
-    .visita-cliente-tarjeta h4 { margin:0 0 4px; font-size:13px; }
-    .visita-cliente-tarjeta p { margin:3px 0; font-size:12px; line-height:1.25; }
-    .visita-cliente-fotos { gap:5px; margin-top:6px; }
+    .visita-cliente-tarjeta h4 { margin:0 0 3px; font-size:12px; }
+    .visita-cliente-tarjeta p { margin:2px 0; font-size:12px; line-height:1.2; }
+    .visita-cliente-fotos {
+      display:flex; justify-content:flex-start; align-items:center;
+      gap:4px; margin-top:4px; padding:0;
+    }
     .visita-cliente-foto {
       display:inline-flex; align-items:center; justify-content:center;
-      width:29px; min-width:29px; min-height:27px; height:27px; margin:0; padding:3px;
-      border:1px solid #cbd5e1; border-radius:6px; background:#e0f2fe;
-      color:#075985; font-size:12px; font-weight:700; line-height:1; box-shadow:none;
+      width:22px; min-width:22px; min-height:22px; height:22px; margin:0; padding:2px;
+      border:1px solid #cbd5e1; border-radius:5px; background:#e0f2fe;
+      color:#075985; font-size:11px; font-weight:700; line-height:1; box-shadow:none;
     }
     .visita-cliente-collage {
       margin:9px 0; padding:9px; border:1px solid #cbd5e1;
@@ -2019,19 +2042,17 @@
     <div id="panelVisitasClientePeriodo" hidden>
       <h3>Consulta de Visitas por Cliente</h3>
       <div class="filtros-visitas-cliente">
-        <div>
+        <div class="cliente-visitas-periodo-en-linea">
           <label for="clienteVisitasPeriodo">Cliente</label>
           <select id="clienteVisitasPeriodo" class="selector-cliente-visitas-periodo" disabled>
             <option value="">Cargando clientes...</option>
           </select>
         </div>
-        <div>
-          <label for="fechaDesdeVisitasPeriodo">Desde</label>
-          <input type="date" id="fechaDesdeVisitasPeriodo" aria-label="Fecha desde">
-        </div>
-        <div>
-          <label for="fechaHastaVisitasPeriodo">Hasta</label>
-          <input type="date" id="fechaHastaVisitasPeriodo" aria-label="Fecha hasta">
+        <div class="fechas-visitas-periodo-en-linea">
+          <div><label for="fechaDesdeVisitasPeriodo">Desde</label>
+            <input type="date" id="fechaDesdeVisitasPeriodo" aria-label="Fecha desde"></div>
+          <div><label for="fechaHastaVisitasPeriodo">Hasta</label>
+            <input type="date" id="fechaHastaVisitasPeriodo" aria-label="Fecha hasta"></div>
         </div>
       </div>
       <div class="acciones-reporte">
@@ -2322,7 +2343,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.2.31</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.2.32</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
