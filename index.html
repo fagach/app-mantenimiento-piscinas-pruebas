@@ -2343,7 +2343,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.2.34</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.2.35</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
@@ -5472,6 +5472,14 @@ function iniciarReintentosSincronizacion() {
   }
 
   function limpiarEstadoReportes() {
+    // Cerrar el visor común antes de salir para restaurar el desplazamiento.
+    if (typeof visorCollage !== "undefined" && visorCollage && !visorCollage.hidden) {
+      cerrarVisorCollage();
+    } else {
+      // Recuperación defensiva si el visor ya se ocultó por otra ruta.
+      document.body.style.overflow = overflowBodyAntesVisorCollage || "";
+    }
+
     if (typeof limpiarPanelVisitasClientePeriodo === "function") {
       limpiarPanelVisitasClientePeriodo(true);
     }
