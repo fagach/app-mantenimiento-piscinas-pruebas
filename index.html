@@ -590,6 +590,43 @@
       font-size: 14px;
       overflow-wrap: anywhere;
     }
+    .galeria-consulta-cliente-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      overflow-y: auto;
+      padding: 12px;
+      background: rgba(15, 23, 42, .96);
+    }
+    .galeria-consulta-cliente-panel {
+      width: 100%;
+      max-width: 760px;
+      min-height: 100%;
+      margin: 0 auto;
+      padding: 10px;
+      border-radius: 10px;
+      background: #f8fafc;
+    }
+    .galeria-consulta-cliente-cabecera {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .galeria-consulta-cliente-cabecera h3 {
+      margin: 4px 0;
+      font-size: 16px;
+    }
+    .galeria-consulta-cliente-cabecera button {
+      width: 42px;
+      height: 42px;
+      border: 0;
+      border-radius: 8px;
+      background: #334155;
+      color: #fff;
+      font-size: 25px;
+      cursor: pointer;
+    }
     .collage-galeria {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1989,6 +2026,18 @@
 
 
   </section>
+  <div id="galeriaConsultaClienteOverlay" class="galeria-consulta-cliente-overlay" hidden>
+    <section class="galeria-consulta-cliente-panel" role="dialog"
+             aria-modal="true" aria-label="Fotografías de la visita">
+      <header class="galeria-consulta-cliente-cabecera">
+        <h3>Fotografías de la visita</h3>
+        <button type="button" id="cerrarGaleriaConsultaCliente"
+                aria-label="Cerrar galería">×</button>
+      </header>
+      <p id="galeriaConsultaClienteEstado" class="collage-estado" role="status"></p>
+      <div id="galeriaConsultaClienteGrid" class="collage-galeria"></div>
+    </section>
+  </div>
   <div id="visorCollage" class="visor-collage" role="dialog"
          aria-modal="true" aria-label="Visor de fotografías" hidden>
       <div class="visor-collage-cabecera">
@@ -2344,7 +2393,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.2.36</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.2.37</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
@@ -4937,32 +4986,75 @@ function iniciarReintentosSincronizacion() {
     return miniaturas;
   }
 
-  function abrirFotoConsultaCliente(foto, cliente, fechaDesde, fechaHasta) {
+  let overflowAntesGaleriaConsultaCliente = "";
+  const galeriaConsultaClienteOverlay =
+    document.getElementById("galeriaConsultaClienteOverlay");
+  const galeriaConsultaClienteGrid =
+    document.getElementById("galeriaConsultaClienteGrid");
+  const galeriaConsultaClienteEstado =
+    document.getElementById("galeriaConsultaClienteEstado");
+
+  function cerrarGaleriaConsultaCliente() {
+    if (galeriaConsultaClienteOverlay.hidden) return;
+    galeriaConsultaClienteOverlay.hidden = true;
+    galeriaConsultaClienteGrid.replaceChildren();
+    document.body.style.overflow = overflowAntesGaleriaConsultaCliente;
+  }
+
+  document.getElementById("cerrarGaleriaConsultaCliente")
+    .addEventListener("click", cerrarGaleriaConsultaCliente);
+  galeriaConsultaClienteOverlay.addEventListener("click", event => {
+    if (event.target === galeriaConsultaClienteOverlay) cerrarGaleriaConsultaCliente();
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !galeriaConsultaClienteOverlay.hidden &&
+        visorCollage.hidden) {
+      event.preventDefault();
+      cerrarGaleriaConsultaCliente();
+    }
+  });
+
+  function abrirFotoConsultaCliente(foto, fotosVisita, cliente, fechaDesde, fechaHasta) {
     if (!tienePermisoSesion("fotografías", ["Si"])) return;
     if (!tienePermisoSesion("elegir operador", ["Si", "Solo propias"])) {
       estadoVisitasClientePeriodo.textContent =
         "La consulta de fotografías requiere el permiso Elegir operador.";
       return;
     }
-    const miniatura = miniaturasConsultaClientePeriodo.get(String(foto.id));
-    if (!miniatura) {
-      estadoVisitasClientePeriodo.textContent = "La miniatura de esta fotografía no está disponible.";
+
+    const fotosDisponibles = (fotosVisita || []).filter(item =>
+      item && miniaturasConsultaClientePeriodo.has(String(item.id))
+    ).map(item => ({
+      ...item,
+      cliente: item.cliente || cliente,
+      fecha: fechaTextoVisitaCliente(item.fecha),
+      dataUrl: miniaturasConsultaClientePeriodo.get(String(item.id))
+    }));
+
+    if (!fotosDisponibles.length) {
+      estadoVisitasClientePeriodo.textContent =
+        "No hay miniaturas disponibles para esta visita.";
       return;
     }
-    const fotoVisor = {
-      ...foto,
-      cliente: foto.cliente || cliente,
-      fecha: fechaTextoVisitaCliente(foto.fecha),
-      dataUrl: miniatura
-    };
-    estadoVisitasClientePeriodo.textContent = "";
-    abrirVisorCollage(0, {
+
+    const contexto = {
       origen: "consultaCliente",
-      fotos: [fotoVisor],
+      fotos: fotosDisponibles,
       cliente,
       fechaDesde,
       fechaHasta
+    };
+    galeriaConsultaClienteGrid.replaceChildren();
+    fotosDisponibles.forEach(item => {
+      crearTarjetaFotoCollage(item, galeriaConsultaClienteGrid, fotosDisponibles, contexto);
     });
+    galeriaConsultaClienteEstado.textContent =
+      "Fotografías encontradas: " + fotosDisponibles.length +
+      " · Miniaturas disponibles: " + fotosDisponibles.length + ".";
+    overflowAntesGaleriaConsultaCliente = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    galeriaConsultaClienteOverlay.hidden = false;
+    estadoVisitasClientePeriodo.textContent = "";
   }
 
   function renderizarVisitasClientePeriodo(visitas, fotos, cliente, desde, hasta) {
@@ -5060,7 +5152,7 @@ function iniciarReintentosSincronizacion() {
           boton.textContent = tipo === "Mantenimiento" ? "M" : "N";
           boton.title = tipo === "Mantenimiento" ? "Ver foto de Mantenimiento" : "Ver foto de Novedades";
           boton.setAttribute("aria-label", boton.title);
-          boton.addEventListener("click", () => abrirFotoConsultaCliente(foto, cliente, desde, hasta));
+          boton.addEventListener("click", () => abrirFotoConsultaCliente(foto, fotosVisita, cliente, desde, hasta));
           accionesFotos.appendChild(boton);
         });
         if (accionesFotos.childElementCount) tarjeta.appendChild(accionesFotos);
@@ -6456,7 +6548,12 @@ function iniciarReintentosSincronizacion() {
     ].filter(Boolean).join("\n");
   }
 
-  function crearTarjetaFotoCollage(foto) {
+  function crearTarjetaFotoCollage(
+    foto,
+    contenedor = galeriaCollage,
+    fotosActivas = fotosParaCollage,
+    contextoVisor = null
+  ) {
     const tarjeta = document.createElement("article");
     tarjeta.className = "collage-foto";
 
@@ -6467,13 +6564,15 @@ function iniciarReintentosSincronizacion() {
     imagen.setAttribute("role", "button");
     imagen.setAttribute("aria-label", "Ampliar fotografía");
     imagen.title = "Toca para ampliar";
-    imagen.addEventListener("click", () => {
-      abrirVisorCollage(fotosParaCollage.indexOf(foto));
-    });
+    const abrir = () => {
+      const indice = fotosActivas.indexOf(foto);
+      if (indice >= 0) abrirVisorCollage(indice, contextoVisor);
+    };
+    imagen.addEventListener("click", abrir);
     imagen.addEventListener("keydown", event => {
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
-        abrirVisorCollage(fotosParaCollage.indexOf(foto));
+        abrir();
       }
     });
 
@@ -6514,7 +6613,7 @@ function iniciarReintentosSincronizacion() {
 
     pie.append(detalleOperador, botonCompartir);
     tarjeta.append(imagen, detalleFecha, pie);
-    galeriaCollage.appendChild(tarjeta);
+    contenedor.appendChild(tarjeta);
   }
 
   async function compartirMiniaturaCollage(foto) {
