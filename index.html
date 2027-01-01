@@ -1953,18 +1953,15 @@
       box-sizing:border-box; width:100%; min-width:0; height:32px;
       margin:0; padding:4px 34px 4px 7px; font-size:12px;
     }
+    .campo-fecha-consulta-cliente .icono-calendario-consulta-cliente {
+      position:absolute; right:8px; top:8px; width:16px; height:16px;
+      fill:none; stroke:currentColor; stroke-width:1.8;
+      stroke-linecap:round; stroke-linejoin:round; pointer-events:none;
+    }
     .campo-fecha-consulta-cliente .calendario-fecha-consulta-cliente {
-      position:absolute; right:2px; top:2px; width:28px; height:28px;
-      min-width:28px; margin:0; padding:2px; border:0;
-      background:transparent; cursor:pointer;
-      color:transparent; font-size:0; text-shadow:none;
-    }
-    .campo-fecha-consulta-cliente .calendario-fecha-consulta-cliente::-webkit-datetime-edit,
-    .campo-fecha-consulta-cliente .calendario-fecha-consulta-cliente::-webkit-datetime-edit-fields-wrapper {
-      display:none;
-    }
-    .campo-fecha-consulta-cliente .calendario-fecha-consulta-cliente::-webkit-calendar-picker-indicator {
-      opacity:1; margin:0; padding:0;
+      position:absolute; z-index:2; right:2px; top:2px; width:28px; height:28px;
+      min-width:28px; margin:0; padding:0; border:0;
+      opacity:0; cursor:pointer;
     }
     .visita-cliente-tarjeta {
       margin:5px 0; padding:7px 8px; border-radius:7px; background:#f8fafc;
@@ -2158,12 +2155,14 @@
           <div><label for="fechaDesdeVisitasPeriodo">Desde</label>
             <div class="campo-fecha-consulta-cliente">
               <input type="text" id="fechaDesdeVisitasPeriodo" inputmode="numeric" placeholder="AAAA/MM/DD" maxlength="10" aria-label="Fecha desde">
+              <svg class="icono-calendario-consulta-cliente" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18"></path></svg>
               <input type="date" class="calendario-fecha-consulta-cliente" id="calendarioDesdeVisitasPeriodo" aria-label="Abrir calendario desde">
             </div>
           </div>
           <div><label for="fechaHastaVisitasPeriodo">Hasta</label>
             <div class="campo-fecha-consulta-cliente">
               <input type="text" id="fechaHastaVisitasPeriodo" inputmode="numeric" placeholder="AAAA/MM/DD" maxlength="10" aria-label="Fecha hasta">
+              <svg class="icono-calendario-consulta-cliente" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18"></path></svg>
               <input type="date" class="calendario-fecha-consulta-cliente" id="calendarioHastaVisitasPeriodo" aria-label="Abrir calendario hasta">
             </div>
           </div>
@@ -2457,7 +2456,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.2.47</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.2.48</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
