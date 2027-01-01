@@ -1827,7 +1827,57 @@
       }
     }
 
-</style>
+
+    .filtros-visitas-cliente {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin: 12px 0;
+      padding: 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      background: #f1f2f3;
+    }
+    .filtros-visitas-cliente > div { min-width: 0; }
+    .filtros-visitas-cliente label { display:block; margin:0 0 4px; font-size:12px; }
+    .filtros-visitas-cliente input,
+    .filtros-visitas-cliente select {
+      box-sizing:border-box; width:100%; min-width:0; height:38px; margin:0;
+      padding:7px 8px; background:#fff; font-size:14px;
+    }
+    .visita-cliente-tarjeta {
+      margin:12px 0; padding:13px; border:1px solid #d7e2ea;
+      border-radius:9px; background:#fff;
+    }
+    .visita-cliente-tarjeta h4 { margin:0 0 8px; color:#075985; }
+    .visita-cliente-fotos { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+    .visita-cliente-foto {
+      display:inline-flex; align-items:center; gap:6px; min-height:36px;
+      padding:6px 10px; border:1px solid #cbd5e1; border-radius:7px;
+      background:#f1f5f9; color:#075985; font-size:13px;
+    }
+    .visita-cliente-foto:disabled { opacity:.55; }
+    .visita-cliente-collage { margin:14px 0; padding:10px; border:1px solid #cbd5e1; border-radius:8px; }
+    .visita-cliente-collage button { width:auto; }
+    .visita-cliente-descargas { display:grid; gap:7px; margin-top:8px; }
+    .visita-cliente-descargas a { overflow-wrap:anywhere; }
+    .visor-foto-consulta-cliente {
+      position:fixed; inset:0; z-index:10020; display:flex; flex-direction:column;
+      align-items:center; justify-content:center; gap:12px; padding:18px;
+      background:rgba(15,23,42,.94); color:#fff;
+    }
+    .visor-foto-consulta-cliente[hidden] { display:none !important; }
+    .visor-foto-consulta-cliente img { max-width:95vw; max-height:82vh; object-fit:contain; }
+    .visor-foto-consulta-cliente button {
+      align-self:flex-end; width:42px; min-width:42px; height:42px; margin:0;
+      border-radius:50%; background:#fff; color:#172033; font-size:28px;
+    }
+    .visor-foto-consulta-cliente p { margin:0; text-align:center; }
+    @media(max-width:600px) {
+      .filtros-visitas-cliente { grid-template-columns:1fr; }
+    }
+
+  </style>
 </head>
 <body>
 <main>
@@ -1907,9 +1957,9 @@
         <strong>1. Cumplimiento Semanal por Operador</strong>
         <span class="note">Consulta el cumplimiento de las visitas programadas por semana y operador.</span>
       </div>
-      <div class="reporte-opcion">
+      <div class="reporte-opcion" id="opcionVisitasClientePeriodo" role="button" tabindex="0" aria-controls="panelVisitasClientePeriodo">
         <strong>2. Visitas por clientes</strong>
-        <span class="note">Consulta el historial de visitas por cliente y período. Los operadores verán únicamente sus clientes asignados; supervisores y administradores podrán consultar todos.</span>
+        <span class="note">Consulta el historial de visitas por cliente y período, con fotografías y collage cuando tu perfil lo permita.</span>
       </div>
       <div class="reporte-opcion">
         <strong>3. Productos utilizados</strong>
@@ -1926,6 +1976,46 @@
           <span>Mantenimiento</span>
         </button>
       </div>
+    </div>
+    <div id="panelVisitasClientePeriodo" hidden>
+      <h3>Consulta de Visitas por Cliente</h3>
+      <div class="filtros-visitas-cliente">
+        <div>
+          <label for="clienteVisitasPeriodo">Cliente</label>
+          <select id="clienteVisitasPeriodo" disabled>
+            <option value="">Cargando clientes...</option>
+          </select>
+        </div>
+        <div>
+          <label for="fechaDesdeVisitasPeriodo">Fecha desde (AAAA/MM/DD)</label>
+          <input type="text" id="fechaDesdeVisitasPeriodo" inputmode="numeric" maxlength="10" placeholder="AAAA/MM/DD">
+        </div>
+        <div>
+          <label for="fechaHastaVisitasPeriodo">Fecha hasta (AAAA/MM/DD)</label>
+          <input type="text" id="fechaHastaVisitasPeriodo" inputmode="numeric" maxlength="10" placeholder="AAAA/MM/DD">
+        </div>
+      </div>
+      <div class="acciones-reporte">
+        <button type="button" class="accion-reporte" id="btnConsultarVisitasClientePeriodo">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
+          <span>Consultar</span>
+        </button>
+        <button type="button" class="accion-reporte" id="btnVolverListaVisitasClientePeriodo">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 18-6-6 6-6"></path><path d="M8 12h12"></path></svg>
+          <span>Reportes</span>
+        </button>
+        <button type="button" class="accion-reporte" id="btnVolverMantenimientoVisitasClientePeriodo">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8"></path><path d="M5 10v10h14V10M9 20v-6h6v6"></path></svg>
+          <span>Mantenimiento</span>
+        </button>
+      </div>
+      <p id="estadoVisitasClientePeriodo" class="note" role="status" aria-live="polite"></p>
+      <div id="resultadoVisitasClientePeriodo"></div>
+    </div>
+    <div id="visorFotoConsultaCliente" class="visor-foto-consulta-cliente" hidden role="dialog" aria-modal="true" aria-label="Fotografía de visita">
+      <button type="button" id="cerrarVisorFotoConsultaCliente" aria-label="Cerrar fotografía">×</button>
+      <img id="imagenVisorFotoConsultaCliente" alt="Fotografía de visita">
+      <p id="detalleVisorFotoConsultaCliente"></p>
     </div>
     <div id="panelCumplimientoSemanal" hidden>
       <h3>Cumplimiento Semanal por Operador</h3>
@@ -2193,7 +2283,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.2.29</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.2.30</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
@@ -4547,6 +4637,474 @@ function iniciarReintentosSincronizacion() {
     "click",
     volverDeReportesAMantenimiento
   );
+
+
+  // Reporte 2: consulta independiente de visitas por cliente y período.
+  const opcionVisitasClientePeriodo =
+    document.getElementById("opcionVisitasClientePeriodo");
+  const panelVisitasClientePeriodo =
+    document.getElementById("panelVisitasClientePeriodo");
+  const selectorVisitasClientePeriodo =
+    document.getElementById("clienteVisitasPeriodo");
+  const fechaDesdeVisitasClientePeriodo =
+    document.getElementById("fechaDesdeVisitasPeriodo");
+  const fechaHastaVisitasClientePeriodo =
+    document.getElementById("fechaHastaVisitasPeriodo");
+  const estadoVisitasClientePeriodo =
+    document.getElementById("estadoVisitasClientePeriodo");
+  const resultadoVisitasClientePeriodo =
+    document.getElementById("resultadoVisitasClientePeriodo");
+  const btnConsultarVisitasClientePeriodo =
+    document.getElementById("btnConsultarVisitasClientePeriodo");
+  const visorFotoConsultaCliente =
+    document.getElementById("visorFotoConsultaCliente");
+  const imagenVisorFotoConsultaCliente =
+    document.getElementById("imagenVisorFotoConsultaCliente");
+  const detalleVisorFotoConsultaCliente =
+    document.getElementById("detalleVisorFotoConsultaCliente");
+  let generacionConsultaClientePeriodo = 0;
+  let fotosConsultaClientePeriodo = [];
+  let miniaturasConsultaClientePeriodo = new Map();
+
+  function fechaLocalISOConsultaCliente() {
+    const f = new Date();
+    return f.getFullYear() + "-" +
+      String(f.getMonth() + 1).padStart(2, "0") + "-" +
+      String(f.getDate()).padStart(2, "0");
+  }
+
+  function formatearFechaTextoConsultaCliente(iso) {
+    return String(iso || "").replace(/-/g, "/");
+  }
+
+  function validarFechaTextoConsultaCliente(valor) {
+    const m = String(valor || "").trim().match(/^(\\d{4})\\/(\\d{2})\\/(\\d{2})$/);
+    if (!m) return "";
+    const anio = Number(m[1]), mes = Number(m[2]), dia = Number(m[3]);
+    const f = new Date(anio, mes - 1, dia, 12);
+    if (f.getFullYear() !== anio || f.getMonth() !== mes - 1 || f.getDate() !== dia) return "";
+    return m[1] + "-" + m[2] + "-" + m[3];
+  }
+
+  function normalizarFechaVisitaConsultaCliente(valor) {
+    const t = String(valor || "").trim();
+    const m = t.match(/^(\\d{4})[-/](\\d{2})[-/](\\d{2})/);
+    if (m) return m[1] + "-" + m[2] + "-" + m[3];
+    const d = t.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})/);
+    return d ? d[3] + "-" + d[2].padStart(2, "0") + "-" + d[1].padStart(2, "0") : "";
+  }
+
+  function cerrarVisorFotoConsultaCliente() {
+    visorFotoConsultaCliente.hidden = true;
+    imagenVisorFotoConsultaCliente.removeAttribute("src");
+    detalleVisorFotoConsultaCliente.textContent = "";
+  }
+  document.getElementById("cerrarVisorFotoConsultaCliente")
+    .addEventListener("click", cerrarVisorFotoConsultaCliente);
+  visorFotoConsultaCliente.addEventListener("click", event => {
+    if (event.target === visorFotoConsultaCliente) cerrarVisorFotoConsultaCliente();
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !visorFotoConsultaCliente.hidden) cerrarVisorFotoConsultaCliente();
+  });
+
+  function limpiarPanelVisitasClientePeriodo(mostrarLista = true) {
+    generacionConsultaClientePeriodo++;
+    fotosConsultaClientePeriodo = [];
+    miniaturasConsultaClientePeriodo.clear();
+    resultadoVisitasClientePeriodo.replaceChildren();
+    estadoVisitasClientePeriodo.textContent = "";
+    panelVisitasClientePeriodo.hidden = true;
+    if (mostrarLista) listaReportes.hidden = false;
+    btnConsultarVisitasClientePeriodo.disabled = false;
+    cerrarVisorFotoConsultaCliente();
+  }
+
+  async function abrirPanelVisitasClientePeriodo() {
+    listaReportes.hidden = true;
+    panelVisitasClientePeriodo.hidden = false;
+    resultadoVisitasClientePeriodo.replaceChildren();
+    estadoVisitasClientePeriodo.textContent = "";
+    selectorVisitasClientePeriodo.disabled = true;
+
+    if (!perfilSesion && sessionTokenPWA && navigator.onLine) {
+      estadoVisitasClientePeriodo.textContent = "Verificando permisos de la sesión...";
+      try {
+        const sesion = await solicitarServidor({
+          accion: "validarSesion", sessionToken: sessionTokenPWA
+        });
+        if (!sesion || !sesion.ok || !sesion.valida) {
+          throw new Error(sesion?.error || "No se pudo validar la sesión.");
+        }
+        perfilSesion = sesion;
+        actualizarAccesoFotografiasCollage();
+        actualizarAccesoRegistro();
+      } catch (error) {
+        estadoVisitasClientePeriodo.textContent =
+          "No se pudo verificar la sesión: " + (error?.message || String(error));
+        return;
+      }
+    }
+
+    if (!sessionTokenPWA || !navigator.onLine) {
+      estadoVisitasClientePeriodo.textContent =
+        "Necesitas conexión a Internet y una sesión válida para consultar este reporte.";
+      return;
+    }
+    if (!tienePermisoSesion("consultar visitas", ["Si"])) {
+      estadoVisitasClientePeriodo.textContent =
+        "Tu perfil no tiene permiso para consultar visitas.";
+      return;
+    }
+    if (!tienePermisoSesion("consultar todos los clientes", ["Si", "Solo propias"])) {
+      estadoVisitasClientePeriodo.textContent =
+        "Tu perfil no tiene permiso para consultar clientes.";
+      return;
+    }
+
+    const hoy = fechaLocalISOConsultaCliente();
+    if (!fechaDesdeVisitasClientePeriodo.value) {
+      const primero = hoy.slice(0, 8) + "01";
+      fechaDesdeVisitasClientePeriodo.value = formatearFechaTextoConsultaCliente(primero);
+    }
+    if (!fechaHastaVisitasClientePeriodo.value) {
+      fechaHastaVisitasClientePeriodo.value = formatearFechaTextoConsultaCliente(hoy);
+    }
+
+    selectorVisitasClientePeriodo.replaceChildren();
+    const inicial = document.createElement("option");
+    inicial.value = "";
+    inicial.textContent = "Cargando clientes...";
+    selectorVisitasClientePeriodo.appendChild(inicial);
+    try {
+      const respuesta = await solicitarServidor({
+        accion: "listarClientesAsignados", sessionToken: sessionTokenPWA
+      });
+      if (!respuesta || !respuesta.ok || !Array.isArray(respuesta.clientes)) {
+        throw new Error(respuesta?.error || "No se pudo obtener la lista de clientes.");
+      }
+      selectorVisitasClientePeriodo.replaceChildren();
+      const opcionInicial = document.createElement("option");
+      opcionInicial.value = "";
+      opcionInicial.textContent = "Selecciona un cliente";
+      opcionInicial.disabled = true;
+      opcionInicial.selected = true;
+      selectorVisitasClientePeriodo.appendChild(opcionInicial);
+      respuesta.clientes.forEach(cliente => {
+        const nombre = String(cliente?.nombre || "").trim();
+        if (!nombre) return;
+        const opcion = document.createElement("option");
+        opcion.value = nombre;
+        opcion.textContent = nombre;
+        selectorVisitasClientePeriodo.appendChild(opcion);
+      });
+      selectorVisitasClientePeriodo.disabled = false;
+      if (!respuesta.clientes.length) {
+        estadoVisitasClientePeriodo.textContent = "No hay clientes disponibles para tu perfil.";
+      }
+    } catch (error) {
+      selectorVisitasClientePeriodo.replaceChildren();
+      selectorVisitasClientePeriodo.disabled = true;
+      estadoVisitasClientePeriodo.textContent =
+        "No se pudieron cargar los clientes: " + (error?.message || String(error));
+    }
+  }
+
+  opcionVisitasClientePeriodo.addEventListener("click", abrirPanelVisitasClientePeriodo);
+  opcionVisitasClientePeriodo.addEventListener("keydown", event => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      abrirPanelVisitasClientePeriodo();
+    }
+  });
+  document.getElementById("btnVolverListaVisitasClientePeriodo")
+    .addEventListener("click", () => limpiarPanelVisitasClientePeriodo(true));
+  document.getElementById("btnVolverMantenimientoVisitasClientePeriodo")
+    .addEventListener("click", volverDeReportesAMantenimiento);
+
+  function fechaTextoVisitaCliente(valor) {
+    const t = String(valor || "").trim();
+    const m = t.match(/^(\\d{4})[-/](\\d{1,2})[-/](\\d{1,2})(?:[ T](\\d{1,2}):(\\d{2}):(\\d{2}))?/);
+    if (m) return m[1] + "/" + m[2].padStart(2, "0") + "/" +
+      m[3].padStart(2, "0") + (m[4] ? " " + m[4].padStart(2, "0") + ":" + m[5] + ":" + m[6] : "");
+    return t;
+  }
+
+  async function cargarMiniaturasConsultaCliente(fotos, cliente, fechaDesde, fechaHasta, generacion) {
+    const miniaturas = new Map();
+    for (let i = 0; i < fotos.length; i += 6) {
+      if (generacion !== generacionConsultaClientePeriodo) return miniaturas;
+      const grupo = fotos.slice(i, i + 6);
+      const respuesta = await solicitarServidor({
+        accion: "obtenerMiniaturasConsultaCliente",
+        sessionToken: sessionTokenPWA,
+        cliente, fechaDesde, fechaHasta,
+        ids: grupo.map(f => f.id)
+      });
+      if (!respuesta || !respuesta.ok || !Array.isArray(respuesta.miniaturas)) {
+        throw new Error(respuesta?.error || "No se pudieron cargar las miniaturas.");
+      }
+      respuesta.miniaturas.forEach(item => {
+        if (item && item.ok && item.base64) {
+          miniaturas.set(item.id, "data:" + (item.mime || "image/jpeg") + ";base64," + item.base64);
+        }
+      });
+    }
+    return miniaturas;
+  }
+
+  async function abrirFotoConsultaCliente(foto, cliente, fechaDesde, fechaHasta) {
+    if (!tienePermisoSesion("fotografías", ["Si"])) return;
+    if (!tienePermisoSesion("elegir operador", ["Si", "Solo propias"])) {
+      estadoVisitasClientePeriodo.textContent =
+        "La consulta de fotografías requiere el permiso Elegir operador.";
+      return;
+    }
+    estadoVisitasClientePeriodo.textContent = "Cargando fotografía original...";
+    try {
+      const respuesta = await solicitarServidor({
+        accion: "obtenerFotoOriginalConsultaCliente",
+        sessionToken: sessionTokenPWA,
+        cliente, fechaDesde, fechaHasta, id: foto.id
+      });
+      if (!respuesta || !respuesta.ok || !respuesta.base64) {
+        throw new Error(respuesta?.error || "No se pudo recuperar la fotografía.");
+      }
+      const mime = String(respuesta.mime || "").toLowerCase();
+      if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(mime)) {
+        throw new Error("El formato de la fotografía no es compatible.");
+      }
+      imagenVisorFotoConsultaCliente.src = "data:" + mime + ";base64," + respuesta.base64;
+      detalleVisorFotoConsultaCliente.textContent =
+        [fechaTextoVisitaCliente(foto.fecha), foto.tipo, foto.operador].filter(Boolean).join(" · ");
+      visorFotoConsultaCliente.hidden = false;
+      estadoVisitasClientePeriodo.textContent = "";
+    } catch (error) {
+      estadoVisitasClientePeriodo.textContent =
+        "No se pudo abrir la fotografía: " + (error?.message || String(error));
+    }
+  }
+
+  function renderizarVisitasClientePeriodo(visitas, fotos, cliente, desde, hasta) {
+    resultadoVisitasClientePeriodo.replaceChildren();
+    const resumen = document.createElement("p");
+    resumen.className = "note";
+    resumen.textContent = visitas.length + " visita(s) encontradas · " +
+      cliente + " · " + formatearFechaTextoConsultaCliente(desde) +
+      " al " + formatearFechaTextoConsultaCliente(hasta);
+    resultadoVisitasClientePeriodo.appendChild(resumen);
+    const permisoFotos = tienePermisoSesion("fotografías", ["Si"]) &&
+      tienePermisoSesion("elegir operador", ["Si", "Solo propias"]);
+    const porFecha = new Map();
+    (fotos || []).forEach(foto => {
+      const fecha = normalizarFechaVisitaConsultaCliente(foto.fecha);
+      if (!fecha) return;
+      if (!porFecha.has(fecha)) porFecha.set(fecha, []);
+      porFecha.get(fecha).push(foto);
+    });
+    const fotosCollage = [];
+
+    visitas.forEach((visita, indice) => {
+      const tarjeta = document.createElement("article");
+      tarjeta.className = "visita-cliente-tarjeta";
+      const titulo = document.createElement("h4");
+      titulo.textContent = "Visita " + (indice + 1);
+      tarjeta.appendChild(titulo);
+
+      const fecha = document.createElement("p");
+      fecha.textContent = "Fecha: " + fechaTextoVisitaCliente(visita.fecha) +
+        (visita.operador ? " - " + visita.operador : "");
+      tarjeta.appendChild(fecha);
+      if (Array.isArray(visita.actividades) && visita.actividades.length) {
+        const p = document.createElement("p");
+        p.textContent = "Actividades realizadas: " + visita.actividades.join(", ");
+        tarjeta.appendChild(p);
+      }
+      if (Array.isArray(visita.productos) && visita.productos.length) {
+        const p = document.createElement("p");
+        p.textContent = "Productos utilizados: " +
+          visita.productos.map(x => x.nombre + ": " + x.cantidad).join(" · ");
+        tarjeta.appendChild(p);
+      }
+      if (visita.observaciones) {
+        const p = document.createElement("p");
+        p.textContent = "Observaciones: " + visita.observaciones;
+        tarjeta.appendChild(p);
+      }
+
+      if (permisoFotos) {
+        const fechaVisita = normalizarFechaVisitaConsultaCliente(visita.fecha);
+        let fotosVisita = (porFecha.get(fechaVisita) || []).slice();
+        const idVisita = String(visita.idVisita || visita.id || "").trim();
+        if (idVisita) {
+          const exactas = fotosVisita.filter(f => String(f.idVisita || "") === idVisita);
+          if (exactas.length) fotosVisita = exactas;
+        }
+        const accionesFotos = document.createElement("div");
+        accionesFotos.className = "visita-cliente-fotos";
+        ["Mantenimiento", "Novedades"].forEach(tipo => {
+          const foto = fotosVisita.find(f => String(f.tipo || "").toLowerCase() === tipo.toLowerCase());
+          if (!foto) return;
+          fotosCollage.push(foto);
+          const boton = document.createElement("button");
+          boton.type = "button";
+          boton.className = "visita-cliente-foto";
+          boton.textContent = tipo === "Mantenimiento" ? "📷 Foto Mantenimiento" : "📷 Foto Novedades";
+          boton.addEventListener("click", () => abrirFotoConsultaCliente(foto, cliente, desde, hasta));
+          accionesFotos.appendChild(boton);
+        });
+        if (accionesFotos.childElementCount) tarjeta.appendChild(accionesFotos);
+      }
+      resultadoVisitasClientePeriodo.appendChild(tarjeta);
+    });
+
+    if (permisoFotos && fotosCollage.length) {
+      const panel = document.createElement("div");
+      panel.className = "visita-cliente-collage";
+      const texto = document.createElement("p");
+      texto.textContent = "Fotografías del período: " + fotosCollage.length;
+      const boton = document.createElement("button");
+      boton.type = "button";
+      boton.textContent = "Generar collage de todas las visitas";
+      const descargas = document.createElement("div");
+      descargas.className = "visita-cliente-descargas";
+      boton.addEventListener("click", async () => {
+        boton.disabled = true;
+        descargas.replaceChildren();
+        estadoVisitasClientePeriodo.textContent = "Generando collage...";
+        try {
+          const disponibles = fotosCollage.filter(f => miniaturasConsultaClientePeriodo.has(f.id));
+          if (!disponibles.length) throw new Error("No hay miniaturas disponibles para generar el collage.");
+          const porPagina = 60;
+          const paginas = Math.ceil(disponibles.length / porPagina);
+          for (let pagina = 0; pagina < paginas; pagina++) {
+            const grupo = disponibles.slice(pagina * porPagina, (pagina + 1) * porPagina);
+            const columnas = 3, anchoCelda = 400, altoCelda = 320;
+            const filas = Math.ceil(grupo.length / columnas);
+            const canvas = document.createElement("canvas");
+            canvas.width = columnas * anchoCelda;
+            canvas.height = filas * altoCelda;
+            const ctx = canvas.getContext("2d");
+            ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            for (let n = 0; n < grupo.length; n++) {
+              const foto = grupo[n];
+              const img = new Image();
+              img.src = miniaturasConsultaClientePeriodo.get(foto.id);
+              await img.decode();
+              const x = (n % columnas) * anchoCelda;
+              const y = Math.floor(n / columnas) * altoCelda;
+              const escala = Math.min(372 / img.width, 250 / img.height);
+              const w = img.width * escala, h = img.height * escala;
+              ctx.fillStyle = "#f1f5f9"; ctx.fillRect(x + 14, y + 12, 372, 252);
+              ctx.drawImage(img, x + (anchoCelda - w) / 2, y + 12 + (250 - h) / 2, w, h);
+              ctx.fillStyle = "#172033"; ctx.font = "bold 17px Arial";
+              ctx.fillText(String(foto.cliente || cliente).slice(0, 34), x + 14, y + 286, 372);
+              ctx.font = "14px Arial";
+              ctx.fillText(fechaTextoVisitaCliente(foto.fecha) + " · " + foto.tipo, x + 14, y + 309, 372);
+            }
+            const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.9));
+            if (!blob) throw new Error("No se pudo crear el collage en este dispositivo.");
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = paginas === 1 ? "collage-visitas-cliente.jpg" :
+              "collage-visitas-cliente-" + (pagina + 1) + "-de-" + paginas + ".jpg";
+            a.textContent = "Guardar collage " + (pagina + 1) + " de " + paginas;
+            descargas.appendChild(a);
+          }
+          estadoVisitasClientePeriodo.textContent =
+            "Collage generado. Guarda cada archivo desde su enlace.";
+        } catch (error) {
+          estadoVisitasClientePeriodo.textContent =
+            "No se pudo generar el collage: " + (error?.message || String(error));
+        } finally {
+          boton.disabled = false;
+        }
+      });
+      panel.append(texto, boton, descargas);
+      resultadoVisitasClientePeriodo.appendChild(panel);
+    }
+  }
+
+  btnConsultarVisitasClientePeriodo.addEventListener("click", async () => {
+    const generacion = ++generacionConsultaClientePeriodo;
+    resultadoVisitasClientePeriodo.replaceChildren();
+    fotosConsultaClientePeriodo = [];
+    miniaturasConsultaClientePeriodo.clear();
+    if (!tienePermisoSesion("consultar visitas", ["Si"])) {
+      estadoVisitasClientePeriodo.textContent = "Tu perfil no tiene permiso para consultar visitas.";
+      return;
+    }
+    const cliente = selectorVisitasClientePeriodo.value;
+    const desde = validarFechaTextoConsultaCliente(fechaDesdeVisitasClientePeriodo.value);
+    const hasta = validarFechaTextoConsultaCliente(fechaHastaVisitasClientePeriodo.value);
+    if (!cliente) {
+      estadoVisitasClientePeriodo.textContent = "Selecciona un cliente.";
+      return;
+    }
+    if (!desde || !hasta) {
+      estadoVisitasClientePeriodo.textContent = "Ingresa ambas fechas en formato AAAA/MM/DD y verifica que existan.";
+      return;
+    }
+    if (desde > hasta) {
+      estadoVisitasClientePeriodo.textContent = "La fecha desde no puede ser posterior a la fecha hasta.";
+      return;
+    }
+    if (!navigator.onLine || !sessionTokenPWA) {
+      estadoVisitasClientePeriodo.textContent = "Se necesita conexión a Internet y una sesión válida.";
+      return;
+    }
+    btnConsultarVisitasClientePeriodo.disabled = true;
+    estadoVisitasClientePeriodo.textContent = "Consultando visitas...";
+    try {
+      const respuesta = await solicitarServidor({
+        accion: "consultarVisitasClientePeriodo",
+        sessionToken: sessionTokenPWA, cliente, fechaDesde: desde, fechaHasta: hasta
+      });
+      if (generacion !== generacionConsultaClientePeriodo) return;
+      if (!respuesta || !respuesta.ok || !Array.isArray(respuesta.visitas)) {
+        throw new Error(respuesta?.error || "La respuesta de visitas no es válida.");
+      }
+      let fotos = [];
+      const puedeFotos = tienePermisoSesion("fotografías", ["Si"]) &&
+        tienePermisoSesion("elegir operador", ["Si", "Solo propias"]);
+      if (puedeFotos) {
+        estadoVisitasClientePeriodo.textContent = "Consultando fotografías autorizadas...";
+        const respuestaFotos = await solicitarServidor({
+          accion: "obtenerFotosAutorizadasConsultaCliente",
+          sessionToken: sessionTokenPWA, cliente, fechaDesde: desde, fechaHasta: hasta
+        });
+        if (!respuestaFotos || !respuestaFotos.ok || !Array.isArray(respuestaFotos.fotos)) {
+          throw new Error(respuestaFotos?.error || "No se pudo validar la lista de fotografías.");
+        }
+        fotos = respuestaFotos.fotos;
+        if (fotos.length) {
+          estadoVisitasClientePeriodo.textContent = "Cargando miniaturas...";
+          miniaturasConsultaClientePeriodo = await cargarMiniaturasConsultaCliente(
+            fotos, cliente, desde, hasta, generacion
+          );
+        }
+      }
+      if (generacion !== generacionConsultaClientePeriodo) return;
+      fotosConsultaClientePeriodo = fotos;
+      renderizarVisitasClientePeriodo(respuesta.visitas, fotos, cliente, desde, hasta);
+      estadoVisitasClientePeriodo.textContent =
+        respuesta.visitas.length ? "Consulta completada." : "No hay visitas para el cliente y período seleccionados.";
+    } catch (error) {
+      if (generacion === generacionConsultaClientePeriodo) {
+        estadoVisitasClientePeriodo.textContent =
+          "No se pudo completar la consulta: " + (error?.message || String(error));
+      }
+    } finally {
+      if (generacion === generacionConsultaClientePeriodo) {
+        btnConsultarVisitasClientePeriodo.disabled = false;
+      }
+    }
+  });
+
+  document.getElementById("btnVolverListaReportes").addEventListener("click", () => {
+    limpiarPanelVisitasClientePeriodo(true);
+  });
 
   const opcionCumplimientoSemanal =
     document.getElementById("opcionCumplimientoSemanal");
