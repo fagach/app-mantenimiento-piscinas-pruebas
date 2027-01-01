@@ -1861,6 +1861,45 @@
     .visita-cliente-collage button { width:auto; }
     .visita-cliente-descargas { display:grid; gap:7px; margin-top:8px; }
     .visita-cliente-descargas a { overflow-wrap:anywhere; }
+    /* Reporte 2: filtros compactos y selector de cliente en una sola línea. */
+    .selector-cliente-visitas-periodo { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .selector-cliente-visitas-periodo option { white-space:nowrap; }
+    .filtros-visitas-cliente {
+      grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr);
+      gap:7px; margin:8px 0; padding:8px;
+    }
+    .filtros-visitas-cliente input[type="date"] {
+      min-width:0; padding:6px 4px; font-size:12px;
+    }
+    .visita-cliente-tarjeta {
+      margin:7px 0; padding:9px; border-radius:8px; background:#f8fafc;
+    }
+    .visita-cliente-tarjeta h4 { margin:0 0 4px; font-size:13px; }
+    .visita-cliente-tarjeta p { margin:3px 0; font-size:12px; line-height:1.25; }
+    .visita-cliente-fotos { gap:5px; margin-top:6px; }
+    .visita-cliente-foto {
+      display:inline-flex; align-items:center; justify-content:center;
+      width:29px; min-width:29px; min-height:27px; height:27px; margin:0; padding:3px;
+      border:1px solid #cbd5e1; border-radius:6px; background:#e0f2fe;
+      color:#075985; font-size:12px; font-weight:700; line-height:1; box-shadow:none;
+    }
+    .visita-cliente-collage {
+      margin:9px 0; padding:9px; border:1px solid #cbd5e1;
+      border-radius:8px; background:#f8fafc;
+    }
+    .visita-cliente-collage > p { margin:3px 0 7px; font-size:12px; }
+    .visita-cliente-collage button { width:fit-content; min-height:36px; margin:6px auto; }
+    .visita-cliente-descargas { display:grid; gap:7px; margin-top:8px; }
+    .visita-cliente-descargas a {
+      display:block; margin:0; padding:10px; border-radius:8px;
+      background:#e0f2fe; color:#075985; font-size:13px; font-weight:700;
+      overflow-wrap:anywhere; text-decoration:none;
+    }
+    @media (max-width:380px) {
+      .filtros-visitas-cliente { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+      .filtros-visitas-cliente > div:first-child { grid-column:1 / -1; }
+    }
+
     .visor-foto-consulta-cliente {
       position:fixed; inset:0; z-index:10020; display:flex; flex-direction:column;
       align-items:center; justify-content:center; gap:12px; padding:18px;
@@ -1982,17 +2021,17 @@
       <div class="filtros-visitas-cliente">
         <div>
           <label for="clienteVisitasPeriodo">Cliente</label>
-          <select id="clienteVisitasPeriodo" disabled>
+          <select id="clienteVisitasPeriodo" class="selector-cliente-visitas-periodo" disabled>
             <option value="">Cargando clientes...</option>
           </select>
         </div>
         <div>
-          <label for="fechaDesdeVisitasPeriodo">Fecha desde (AAAA/MM/DD)</label>
-          <input type="text" id="fechaDesdeVisitasPeriodo" inputmode="numeric" maxlength="10" placeholder="AAAA/MM/DD">
+          <label for="fechaDesdeVisitasPeriodo">Desde</label>
+          <input type="date" id="fechaDesdeVisitasPeriodo" aria-label="Fecha desde">
         </div>
         <div>
-          <label for="fechaHastaVisitasPeriodo">Fecha hasta (AAAA/MM/DD)</label>
-          <input type="text" id="fechaHastaVisitasPeriodo" inputmode="numeric" maxlength="10" placeholder="AAAA/MM/DD">
+          <label for="fechaHastaVisitasPeriodo">Hasta</label>
+          <input type="date" id="fechaHastaVisitasPeriodo" aria-label="Fecha hasta">
         </div>
       </div>
       <div class="acciones-reporte">
@@ -2283,7 +2322,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.2.30</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.2.31</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
@@ -4666,11 +4705,24 @@ function iniciarReintentosSincronizacion() {
   let fotosConsultaClientePeriodo = [];
   let miniaturasConsultaClientePeriodo = new Map();
 
-  function fechaLocalISOConsultaCliente() {
-    const f = new Date();
+  function fechaLocalISOConsultaCliente(fecha) {
+    const f = fecha instanceof Date ? fecha : new Date();
     return f.getFullYear() + "-" +
       String(f.getMonth() + 1).padStart(2, "0") + "-" +
       String(f.getDate()).padStart(2, "0");
+  }
+
+  function obtenerSemanaActualConsultaCliente() {
+    const hoy = new Date();
+    hoy.setHours(12, 0, 0, 0);
+    const lunes = new Date(hoy);
+    lunes.setDate(hoy.getDate() - ((hoy.getDay() + 6) % 7));
+    const domingo = new Date(lunes);
+    domingo.setDate(lunes.getDate() + 6);
+    return {
+      desde: fechaLocalISOConsultaCliente(lunes),
+      hasta: fechaLocalISOConsultaCliente(domingo)
+    };
   }
 
   function formatearFechaTextoConsultaCliente(iso) {
@@ -4678,12 +4730,13 @@ function iniciarReintentosSincronizacion() {
   }
 
   function validarFechaTextoConsultaCliente(valor) {
-    const m = String(valor || "").trim().match(/^(\d{4})\/(\d{2})\/(\d{2})$/);
+    const texto = String(valor || "").trim();
+    const m = texto.match(/^(\d{4})-(\d{2})-(\d{2})$/);
     if (!m) return "";
     const anio = Number(m[1]), mes = Number(m[2]), dia = Number(m[3]);
     const f = new Date(anio, mes - 1, dia, 12);
     if (f.getFullYear() !== anio || f.getMonth() !== mes - 1 || f.getDate() !== dia) return "";
-    return m[1] + "-" + m[2] + "-" + m[3];
+    return texto;
   }
 
   function normalizarFechaVisitaConsultaCliente(valor) {
@@ -4762,14 +4815,9 @@ function iniciarReintentosSincronizacion() {
       return;
     }
 
-    const hoy = fechaLocalISOConsultaCliente();
-    if (!fechaDesdeVisitasClientePeriodo.value) {
-      const primero = hoy.slice(0, 8) + "01";
-      fechaDesdeVisitasClientePeriodo.value = formatearFechaTextoConsultaCliente(primero);
-    }
-    if (!fechaHastaVisitasClientePeriodo.value) {
-      fechaHastaVisitasClientePeriodo.value = formatearFechaTextoConsultaCliente(hoy);
-    }
+    const semanaActual = obtenerSemanaActualConsultaCliente();
+    fechaDesdeVisitasClientePeriodo.value = semanaActual.desde;
+    fechaHastaVisitasClientePeriodo.value = semanaActual.hasta;
 
     selectorVisitasClientePeriodo.replaceChildren();
     const inicial = document.createElement("option");
@@ -4801,6 +4849,12 @@ function iniciarReintentosSincronizacion() {
       selectorVisitasClientePeriodo.disabled = false;
       if (!respuesta.clientes.length) {
         estadoVisitasClientePeriodo.textContent = "No hay clientes disponibles para tu perfil.";
+      } else {
+        requestAnimationFrame(() => {
+          if (!panelVisitasClientePeriodo.hidden && !selectorVisitasClientePeriodo.disabled) {
+            selectorVisitasClientePeriodo.focus();
+          }
+        });
       }
     } catch (error) {
       selectorVisitasClientePeriodo.replaceChildren();
@@ -4949,7 +5003,9 @@ function iniciarReintentosSincronizacion() {
           const boton = document.createElement("button");
           boton.type = "button";
           boton.className = "visita-cliente-foto";
-          boton.textContent = tipo === "Mantenimiento" ? "📷 Foto Mantenimiento" : "📷 Foto Novedades";
+          boton.textContent = tipo === "Mantenimiento" ? "M" : "N";
+          boton.title = tipo === "Mantenimiento" ? "Ver foto de Mantenimiento" : "Ver foto de Novedades";
+          boton.setAttribute("aria-label", boton.title);
           boton.addEventListener("click", () => abrirFotoConsultaCliente(foto, cliente, desde, hasta));
           accionesFotos.appendChild(boton);
         });
@@ -4971,56 +5027,75 @@ function iniciarReintentosSincronizacion() {
       boton.addEventListener("click", async () => {
         boton.disabled = true;
         descargas.replaceChildren();
-        estadoVisitasClientePeriodo.textContent = "Generando collage...";
+        estadoVisitasClientePeriodo.textContent = "Preparando el collage en este dispositivo...";
         try {
-          const disponibles = fotosCollage.filter(f => miniaturasConsultaClientePeriodo.has(f.id));
+          const disponibles = fotosCollage
+            .filter(foto => miniaturasConsultaClientePeriodo.has(foto.id))
+            .map(foto => ({
+              cliente: foto.cliente || cliente,
+              fecha: fechaTextoVisitaCliente(foto.fecha),
+              tipo: foto.tipo,
+              dataUrl: miniaturasConsultaClientePeriodo.get(foto.id)
+            }));
           if (!disponibles.length) throw new Error("No hay miniaturas disponibles para generar el collage.");
           const porPagina = 60;
-          const paginas = Math.ceil(disponibles.length / porPagina);
-          for (let pagina = 0; pagina < paginas; pagina++) {
+          const totalPaginas = Math.ceil(disponibles.length / porPagina);
+          for (let pagina = 0; pagina < totalPaginas; pagina++) {
             const grupo = disponibles.slice(pagina * porPagina, (pagina + 1) * porPagina);
             const columnas = 3, anchoCelda = 400, altoCelda = 320;
             const filas = Math.ceil(grupo.length / columnas);
             const canvas = document.createElement("canvas");
             canvas.width = columnas * anchoCelda;
             canvas.height = filas * altoCelda;
-            const ctx = canvas.getContext("2d");
-            ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
-            for (let n = 0; n < grupo.length; n++) {
-              const foto = grupo[n];
-              const img = new Image();
-              img.src = miniaturasConsultaClientePeriodo.get(foto.id);
-              await img.decode();
-              const x = (n % columnas) * anchoCelda;
-              const y = Math.floor(n / columnas) * altoCelda;
-              const escala = Math.min(372 / img.width, 250 / img.height);
-              const w = img.width * escala, h = img.height * escala;
-              ctx.fillStyle = "#f1f5f9"; ctx.fillRect(x + 14, y + 12, 372, 252);
-              ctx.drawImage(img, x + (anchoCelda - w) / 2, y + 12 + (250 - h) / 2, w, h);
-              ctx.fillStyle = "#172033"; ctx.font = "bold 17px Arial";
-              ctx.fillText(String(foto.cliente || cliente).slice(0, 34), x + 14, y + 286, 372);
-              ctx.font = "14px Arial";
-              ctx.fillText(fechaTextoVisitaCliente(foto.fecha) + " · " + foto.tipo, x + 14, y + 309, 372);
+            const contexto = canvas.getContext("2d");
+            contexto.fillStyle = "#ffffff";
+            contexto.fillRect(0, 0, canvas.width, canvas.height);
+            contexto.textAlign = "left";
+            contexto.fillStyle = "#172033";
+            for (let i = 0; i < grupo.length; i++) {
+              const foto = grupo[i];
+              const imagen = new Image();
+              imagen.src = foto.dataUrl;
+              await imagen.decode();
+              const x = (i % columnas) * anchoCelda;
+              const y = Math.floor(i / columnas) * altoCelda;
+              const maxAncho = 372, maxAlto = 250;
+              const escala = Math.min(maxAncho / imagen.width, maxAlto / imagen.height);
+              const ancho = imagen.width * escala, alto = imagen.height * escala;
+              contexto.fillStyle = "#f1f5f9";
+              contexto.fillRect(x + 14, y + 12, 372, 252);
+              contexto.drawImage(imagen, x + (anchoCelda - ancho) / 2,
+                y + 12 + (maxAlto - alto) / 2, ancho, alto);
+              contexto.fillStyle = "#172033";
+              contexto.font = "bold 18px Arial";
+              contexto.fillText((foto.cliente || "Sin cliente").slice(0, 34), x + 14, y + 286, 372);
+              contexto.font = "15px Arial";
+              contexto.fillText(foto.fecha +
+                (foto.tipo && foto.tipo !== "Mantenimiento" ? " · " + foto.tipo : ""),
+                x + 14, y + 309, 372);
             }
             const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.9));
-            if (!blob) throw new Error("No se pudo crear el collage en este dispositivo.");
+            if (!blob) throw new Error("El dispositivo no pudo crear la imagen del collage.");
             const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = paginas === 1 ? "collage-visitas-cliente.jpg" :
-              "collage-visitas-cliente-" + (pagina + 1) + "-de-" + paginas + ".jpg";
-            a.textContent = "Guardar collage " + (pagina + 1) + " de " + paginas;
-            descargas.appendChild(a);
+            const enlace = document.createElement("a");
+            enlace.href = url;
+            enlace.download = totalPaginas === 1 ? "collage-fotografias.jpg" :
+              "collage-fotografias-" + (pagina + 1) + "-de-" + totalPaginas + ".jpg";
+            enlace.textContent = "Guardar collage " + (pagina + 1) +
+              " de " + totalPaginas + " (" + grupo.length + " fotografías)";
+            descargas.appendChild(enlace);
           }
-          estadoVisitasClientePeriodo.textContent =
-            "Collage generado. Guarda cada archivo desde su enlace.";
+          estadoVisitasClientePeriodo.textContent = totalPaginas === 1
+            ? "Collage generado. Pulsa el enlace para guardarlo en tu dispositivo."
+            : "Se generaron " + totalPaginas +
+              " partes para incluir todas las fotografías. Guarda cada una con sus enlaces.";
         } catch (error) {
           estadoVisitasClientePeriodo.textContent =
             "No se pudo generar el collage: " + (error?.message || String(error));
         } finally {
           boton.disabled = false;
         }
-      });
+      });;
       panel.append(texto, boton, descargas);
       resultadoVisitasClientePeriodo.appendChild(panel);
     }
@@ -5043,7 +5118,7 @@ function iniciarReintentosSincronizacion() {
       return;
     }
     if (!desde || !hasta) {
-      estadoVisitasClientePeriodo.textContent = "Ingresa ambas fechas en formato AAAA/MM/DD y verifica que existan.";
+      estadoVisitasClientePeriodo.textContent = "Selecciona ambas fechas y verifica que sean válidas.";
       return;
     }
     if (desde > hasta) {
