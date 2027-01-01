@@ -1946,9 +1946,17 @@
     .fechas-visitas-periodo-en-linea label {
       display:block; margin:0 0 2px; white-space:nowrap; font-size:11px;
     }
-    .fechas-visitas-periodo-en-linea input[type="date"] {
+    .campo-fecha-consulta-cliente {
+      position:relative; display:flex; align-items:center; width:100%;
+    }
+    .campo-fecha-consulta-cliente input[type="text"] {
       box-sizing:border-box; width:100%; min-width:0; height:32px;
-      margin:0; padding:4px; font-size:12px;
+      margin:0; padding:4px 34px 4px 7px; font-size:12px;
+    }
+    .campo-fecha-consulta-cliente .calendario-fecha-consulta-cliente {
+      position:absolute; right:2px; top:2px; width:28px; height:28px;
+      margin:0; padding:2px; border:0; background:transparent;
+      cursor:pointer; color:inherit;
     }
     .visita-cliente-tarjeta {
       margin:5px 0; padding:7px 8px; border-radius:7px; background:#f8fafc;
@@ -2140,9 +2148,17 @@
         </div>
         <div class="fechas-visitas-periodo-en-linea">
           <div><label for="fechaDesdeVisitasPeriodo">Desde</label>
-            <input type="date" id="fechaDesdeVisitasPeriodo" aria-label="Fecha desde"></div>
+            <div class="campo-fecha-consulta-cliente">
+              <input type="text" id="fechaDesdeVisitasPeriodo" inputmode="numeric" placeholder="AAAA/MM/DD" maxlength="10" aria-label="Fecha desde">
+              <input type="date" class="calendario-fecha-consulta-cliente" id="calendarioDesdeVisitasPeriodo" aria-label="Abrir calendario desde">
+            </div>
+          </div>
           <div><label for="fechaHastaVisitasPeriodo">Hasta</label>
-            <input type="date" id="fechaHastaVisitasPeriodo" aria-label="Fecha hasta"></div>
+            <div class="campo-fecha-consulta-cliente">
+              <input type="text" id="fechaHastaVisitasPeriodo" inputmode="numeric" placeholder="AAAA/MM/DD" maxlength="10" aria-label="Fecha hasta">
+              <input type="date" class="calendario-fecha-consulta-cliente" id="calendarioHastaVisitasPeriodo" aria-label="Abrir calendario hasta">
+            </div>
+          </div>
         </div>
       </div>
       <div class="acciones-reporte">
@@ -2433,7 +2449,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.2.45</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.2.46</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
@@ -4801,6 +4817,10 @@ function iniciarReintentosSincronizacion() {
     document.getElementById("fechaDesdeVisitasPeriodo");
   const fechaHastaVisitasClientePeriodo =
     document.getElementById("fechaHastaVisitasPeriodo");
+  const calendarioDesdeVisitasClientePeriodo =
+    document.getElementById("calendarioDesdeVisitasPeriodo");
+  const calendarioHastaVisitasClientePeriodo =
+    document.getElementById("calendarioHastaVisitasPeriodo");
   const estadoVisitasClientePeriodo =
     document.getElementById("estadoVisitasClientePeriodo");
   const resultadoVisitasClientePeriodo =
@@ -4843,13 +4863,31 @@ function iniciarReintentosSincronizacion() {
 
   function validarFechaTextoConsultaCliente(valor) {
     const texto = String(valor || "").trim();
-    const m = texto.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const m = texto.match(/^(\d{4})[\/-](\d{2})[\/-](\d{2})$/);
     if (!m) return "";
     const anio = Number(m[1]), mes = Number(m[2]), dia = Number(m[3]);
     const f = new Date(anio, mes - 1, dia, 12);
     if (f.getFullYear() !== anio || f.getMonth() !== mes - 1 || f.getDate() !== dia) return "";
-    return texto;
+    return m[1] + "-" + m[2] + "-" + m[3];
   }
+
+  function sincronizarFechaCalendarioConsultaCliente(campoTexto, calendario) {
+    const iso = validarFechaTextoConsultaCliente(campoTexto.value);
+    if (iso) calendario.value = iso;
+  }
+
+  function configurarCalendarioConsultaCliente(campoTexto, calendario) {
+    campoTexto.addEventListener("input", () => sincronizarFechaCalendarioConsultaCliente(campoTexto, calendario));
+    calendario.addEventListener("change", () => {
+      if (calendario.value) campoTexto.value = formatearFechaTextoConsultaCliente(calendario.value);
+    });
+    calendario.addEventListener("click", () => {
+      if (typeof calendario.showPicker === "function") calendario.showPicker();
+    });
+  }
+
+  configurarCalendarioConsultaCliente(fechaDesdeVisitasClientePeriodo, calendarioDesdeVisitasClientePeriodo);
+  configurarCalendarioConsultaCliente(fechaHastaVisitasClientePeriodo, calendarioHastaVisitasClientePeriodo);
 
   function normalizarFechaVisitaConsultaCliente(valor) {
     const t = String(valor || "").trim();
@@ -4928,8 +4966,10 @@ function iniciarReintentosSincronizacion() {
     }
 
     const semanaActual = obtenerSemanaActualConsultaCliente();
-    fechaDesdeVisitasClientePeriodo.value = semanaActual.desde;
-    fechaHastaVisitasClientePeriodo.value = semanaActual.hasta;
+    fechaDesdeVisitasClientePeriodo.value = formatearFechaTextoConsultaCliente(semanaActual.desde);
+    fechaHastaVisitasClientePeriodo.value = formatearFechaTextoConsultaCliente(semanaActual.hasta);
+    calendarioDesdeVisitasClientePeriodo.value = semanaActual.desde;
+    calendarioHastaVisitasClientePeriodo.value = semanaActual.hasta;
 
     selectorVisitasClientePeriodo.replaceChildren();
     const inicial = document.createElement("option");
