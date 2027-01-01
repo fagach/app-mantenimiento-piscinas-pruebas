@@ -2109,8 +2109,9 @@
       <label for="comentarioDelegar">Comentario</label>
       <textarea id="comentarioDelegar" rows="3" maxlength="500"
                 placeholder="Describe brevemente qué apoyo necesita este cliente." required></textarea>
+      <p id="estadoValidacionDelegar" class="note" role="status" aria-live="polite">Selecciona un cliente y escribe un comentario para validar la solicitud.</p>
       <button type="button" id="btnPublicarDelegacion" disabled>Publicar delegación</button>
-      <p class="note">La publicación estará disponible cuando se conecte esta pantalla con el servidor.</p>
+      <p class="note">La publicación permanecerá deshabilitada hasta implementar y validar el proceso en el servidor.</p>
     </section>
 
     <section class="delegar-bloque" aria-labelledby="tituloDelegacionesDisponibles">
@@ -2541,7 +2542,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.2.52</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.2.53</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
@@ -4681,8 +4682,37 @@ function iniciarReintentosSincronizacion() {
   const seccionDelegarVisita = document.getElementById("seccionDelegarVisita");
   const selectorClienteDelegar = document.getElementById("clienteDelegar");
   const estadoClientesDelegar = document.getElementById("estadoClientesDelegar");
+  const campoComentarioDelegar = document.getElementById("comentarioDelegar");
+  const estadoValidacionDelegar = document.getElementById("estadoValidacionDelegar");
+  const btnPublicarDelegacion = document.getElementById("btnPublicarDelegacion");
   let clientesDisponiblesParaDelegar = [];
   let cargaClientesDelegarEnCurso = false;
+
+  function validarDatosDelegacion() {
+    const indice = selectorClienteDelegar.value;
+    const clienteValido = indice !== "" &&
+      Number.isInteger(Number(indice)) &&
+      Boolean(clientesDisponiblesParaDelegar[Number(indice)]);
+    const comentarioValido = Boolean(campoComentarioDelegar.value.trim());
+
+    selectorClienteDelegar.setAttribute("aria-invalid", String(!clienteValido));
+    campoComentarioDelegar.setAttribute("aria-invalid", String(!comentarioValido));
+    btnPublicarDelegacion.disabled = true;
+
+    if (!clienteValido && !comentarioValido) {
+      estadoValidacionDelegar.textContent = "Selecciona un cliente y escribe un comentario."; 
+    } else if (!clienteValido) {
+      estadoValidacionDelegar.textContent = "Debes seleccionar un cliente autorizado.";
+    } else if (!comentarioValido) {
+      estadoValidacionDelegar.textContent = "El comentario es obligatorio y no puede contener solo espacios.";
+    } else {
+      estadoValidacionDelegar.textContent = "Datos completos: cliente y comentario validados. La publicación sigue deshabilitada hasta conectar el servidor.";
+    }
+    return clienteValido && comentarioValido;
+  }
+
+  selectorClienteDelegar.addEventListener("change", validarDatosDelegacion);
+  campoComentarioDelegar.addEventListener("input", validarDatosDelegacion);
 
   async function cargarClientesParaDelegar() {
     selectorClienteDelegar.disabled = true;
@@ -4694,6 +4724,8 @@ function iniciarReintentosSincronizacion() {
     opcionInicial.selected = true;
     selectorClienteDelegar.appendChild(opcionInicial);
     clientesDisponiblesParaDelegar = [];
+    selectorClienteDelegar.value = "";
+    validarDatosDelegacion();
 
     if (!sessionTokenPWA || !perfilSesion) {
       opcionInicial.textContent = "Inicia sesión para continuar.";
@@ -4744,6 +4776,7 @@ function iniciarReintentosSincronizacion() {
       estadoClientesDelegar.textContent = clientesDisponiblesParaDelegar.length
         ? "Clientes autorizados: " + clientesDisponiblesParaDelegar.length + "."
         : "No hay clientes disponibles para tu permiso.";
+      validarDatosDelegacion();
     } catch (error) {
       selectorClienteDelegar.replaceChildren();
       const fallo = document.createElement("option");
@@ -4753,6 +4786,7 @@ function iniciarReintentosSincronizacion() {
       fallo.selected = true;
       selectorClienteDelegar.appendChild(fallo);
       estadoClientesDelegar.textContent = error?.message || String(error);
+      validarDatosDelegacion();
     } finally {
       cargaClientesDelegarEnCurso = false;
     }
