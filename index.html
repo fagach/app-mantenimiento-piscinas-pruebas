@@ -2103,8 +2103,9 @@
       <h3 id="tituloNuevaDelegacion">Delegar una visita</h3>
       <label for="clienteDelegar">Cliente</label>
       <select id="clienteDelegar" disabled>
-        <option value="" selected>La selección de clientes se habilitará en el siguiente paso.</option>
+        <option value="" selected>Inicia sesión para consultar clientes autorizados.</option>
       </select>
+      <p id="estadoClientesDelegar" class="note" role="status" aria-live="polite">La lista se consultará al abrir esta pantalla.</p>
       <label for="comentarioDelegar">Comentario</label>
       <textarea id="comentarioDelegar" rows="3" maxlength="500"
                 placeholder="Describe brevemente qué apoyo necesita este cliente." required></textarea>
@@ -2540,7 +2541,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.2.51</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.2.52</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
@@ -4678,6 +4679,84 @@ function iniciarReintentosSincronizacion() {
   const mainApp = document.querySelector("main");
   const seccionCollage = document.getElementById("seccionCollage");
   const seccionDelegarVisita = document.getElementById("seccionDelegarVisita");
+  const selectorClienteDelegar = document.getElementById("clienteDelegar");
+  const estadoClientesDelegar = document.getElementById("estadoClientesDelegar");
+  let clientesDisponiblesParaDelegar = [];
+  let cargaClientesDelegarEnCurso = false;
+
+  async function cargarClientesParaDelegar() {
+    selectorClienteDelegar.disabled = true;
+    selectorClienteDelegar.replaceChildren();
+    const opcionInicial = document.createElement("option");
+    opcionInicial.value = "";
+    opcionInicial.textContent = "Consultando clientes autorizados...";
+    opcionInicial.disabled = true;
+    opcionInicial.selected = true;
+    selectorClienteDelegar.appendChild(opcionInicial);
+    clientesDisponiblesParaDelegar = [];
+
+    if (!sessionTokenPWA || !perfilSesion) {
+      opcionInicial.textContent = "Inicia sesión para continuar.";
+      estadoClientesDelegar.textContent = "Debes iniciar sesión con Google.";
+      return;
+    }
+    if (!tienePermisoSesion("Consultar todos los clientes", ["Si", "Solo propias"])) {
+      opcionInicial.textContent = "No tienes permiso para delegar visitas.";
+      estadoClientesDelegar.textContent = "El permiso «Consultar todos los clientes» está configurado como No.";
+      return;
+    }
+    if (!navigator.onLine) {
+      opcionInicial.textContent = "Se requiere conexión a Internet.";
+      estadoClientesDelegar.textContent = "Conéctate a Internet para consultar clientes y delegar una visita.";
+      return;
+    }
+    if (cargaClientesDelegarEnCurso) return;
+    cargaClientesDelegarEnCurso = true;
+    estadoClientesDelegar.textContent = "Consultando la lista autorizada en el servidor...";
+    try {
+      const respuesta = await solicitarServidor({
+        accion: "listarClientesAsignados",
+        sessionToken: sessionTokenPWA
+      });
+      if (!respuesta || !respuesta.ok || !Array.isArray(respuesta.clientes)) {
+        throw new Error(respuesta?.error || "No se pudo obtener la lista de clientes.");
+      }
+      clientesDisponiblesParaDelegar = respuesta.clientes.filter(cliente => {
+        const nombre = String(cliente?.nombre || "").trim();
+        return nombre && nombre.toLocaleLowerCase("es") !== "cliente";
+      });
+      selectorClienteDelegar.replaceChildren();
+      const opcion = document.createElement("option");
+      opcion.value = "";
+      opcion.textContent = clientesDisponiblesParaDelegar.length
+        ? "Selecciona un cliente"
+        : "No hay clientes autorizados";
+      opcion.disabled = true;
+      opcion.selected = true;
+      selectorClienteDelegar.appendChild(opcion);
+      clientesDisponiblesParaDelegar.forEach((cliente, indice) => {
+        const item = document.createElement("option");
+        item.value = String(indice);
+        item.textContent = String(cliente.nombre).trim();
+        selectorClienteDelegar.appendChild(item);
+      });
+      selectorClienteDelegar.disabled = clientesDisponiblesParaDelegar.length === 0;
+      estadoClientesDelegar.textContent = clientesDisponiblesParaDelegar.length
+        ? "Clientes autorizados: " + clientesDisponiblesParaDelegar.length + "."
+        : "No hay clientes disponibles para tu permiso.";
+    } catch (error) {
+      selectorClienteDelegar.replaceChildren();
+      const fallo = document.createElement("option");
+      fallo.value = "";
+      fallo.textContent = "No se pudo cargar la lista de clientes.";
+      fallo.disabled = true;
+      fallo.selected = true;
+      selectorClienteDelegar.appendChild(fallo);
+      estadoClientesDelegar.textContent = error?.message || String(error);
+    } finally {
+      cargaClientesDelegarEnCurso = false;
+    }
+  }
 
   document.getElementById("btnDelegarVisita").addEventListener("click", () => {
     mainApp.classList.remove("modo-collage", "modo-reportes");
@@ -4686,6 +4765,7 @@ function iniciarReintentosSincronizacion() {
     mainApp.classList.add("modo-delegar");
     seccionDelegarVisita.hidden = false;
     window.scrollTo({ top: 0, behavior: "smooth" });
+    cargarClientesParaDelegar();
   });
 
   document.getElementById("btnVolverDeDelegar").addEventListener("click", () => {
