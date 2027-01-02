@@ -2606,7 +2606,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.2.55</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.2.56</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
@@ -2676,10 +2676,19 @@
   const botonConsultarVisitas = document.getElementById("btnConsultarVisitas");
   const contenedorConsultaVisitas = document.getElementById("resultadoConsultaVisitas");
   let identificadorConsultaVisitas = 0;
+  let delegacionActivaFormulario = null;
 
   function puedeConsultarVisitas() {
-    return Boolean(sessionTokenPWA) &&
-      tienePermisoSesion("Consultar visitas", ["Si"]);
+    if (!sessionTokenPWA) return false;
+    if (tienePermisoSesion("Consultar visitas", ["Si"])) return true;
+    if (!tienePermisoSesion("Consultar visitas", ["Solo propias"])) return false;
+
+    return Boolean(
+      delegacionActivaFormulario &&
+      delegacionActivaFormulario.idDelegacion &&
+      normalizarNombreCliente(delegacionActivaFormulario.cliente) ===
+        normalizarNombreCliente(campoCliente.value)
+    );
   }
 
   function actualizarAccesoConsultaVisitas() {
@@ -2779,6 +2788,17 @@
   }
 
   function limpiarParametrosVisita() {
+    const idDelegacionAnterior =
+      String(delegacionActivaFormulario?.idDelegacion || "");
+    if (idDelegacionAnterior) {
+      delegacionesTomadasActivasUI = delegacionesTomadasActivasUI.filter(item =>
+        String(item.idDelegacion) !== idDelegacionAnterior
+      );
+      const opcionDelegada = Array.from(campoClienteAsignado.options).find(opcion =>
+        String(opcion.dataset.idDelegacion || "") === idDelegacionAnterior
+      );
+      if (opcionDelegada) opcionDelegada.remove();
+    }
     const cliente = document.getElementById("cliente");
     const operador = document.getElementById("operador");
     const tipo = document.getElementById("tipo");
@@ -2805,11 +2825,13 @@
     operador.readOnly = true;
     visitaAutorizadaPorEnlace = false;
     botonGuardarVisita.disabled = true;
+    delegacionActivaFormulario = null;
 
     quitarParametrosVisitaURL();
   }
 
   if (enlaceVisitaValido) {
+    delegacionActivaFormulario = null;
     aplicarParametrosVisita();
     // Los datos ya están en los campos: retirar de inmediato la precarga de la URL.
     // Así, una recarga no vuelve a aplicar el mismo enlace después de guardar.
@@ -4373,6 +4395,13 @@ function inicializarGoogleIdentity() {
     }
 
     const cliente = campoCliente.value.trim();
+    const consultaDelegadaSoloPropias =
+      tienePermisoSesion("Consultar visitas", ["Solo propias"]) &&
+      Boolean(
+        delegacionActivaFormulario &&
+        normalizarNombreCliente(delegacionActivaFormulario.cliente) ===
+          normalizarNombreCliente(cliente)
+      );
     const identificadorConsulta = ++identificadorConsultaVisitas;
     if (!cliente) {
       contenedor.replaceChildren();
@@ -4402,6 +4431,7 @@ function inicializarGoogleIdentity() {
           visitas = respuesta.visitas;
           origen = "Nube";
         } catch (errorNube) {
+          if (consultaDelegadaSoloPropias) throw errorNube;
           const registrosLocales = await obtenerTodas();
           visitas = registrosLocales
             .filter(r => normalizarNombreCliente(r.cliente) === normalizarNombreCliente(cliente))
@@ -4411,6 +4441,9 @@ function inicializarGoogleIdentity() {
           aviso = "No se pudo acceder al historial en la nube; se muestran los registros locales. Detalle técnico: " + (errorNube?.message || String(errorNube));
         }
       } else {
+        if (consultaDelegadaSoloPropias) {
+          throw new Error("Para consultar el historial de una visita delegada se requiere conexión a Internet.");
+        }
         const registrosLocales = await obtenerTodas();
         visitas = registrosLocales
           .filter(r => normalizarNombreCliente(r.cliente) === normalizarNombreCliente(cliente))
@@ -4501,7 +4534,7 @@ function convertirFotoBase64(archivo) {
 
   
 
-async function reservarIdFotoDrive(cliente) {
+async function reservarIdFotoDrive(cliente, idDelegacion) {
   if (!sessionTokenPWA) {
     throw new Error("La sesión venció. Identifícate nuevamente.");
   }
@@ -4509,7 +4542,8 @@ async function reservarIdFotoDrive(cliente) {
   const resultado = await solicitarServidor({
     accion: "reservarIdFoto",
     sessionToken: sessionTokenPWA,
-    cliente: cliente
+    cliente: cliente,
+    idDelegacion: idDelegacion || ""
   });
 
   if (!resultado || !resultado.ok || !resultado.idArchivo) {
@@ -4522,7 +4556,7 @@ async function reservarIdFotoDrive(cliente) {
   return resultado.idArchivo;
 }
 
-async function subirFotoDrive(archivo, idArchivo, cliente) {
+async function subirFotoDrive(archivo, idArchivo, cliente, idDelegacion) {
   if (!archivo) return "";
   if (!sessionTokenPWA) throw new Error("La sesión venció. Identifícate nuevamente.");
   if (!idArchivo) {
@@ -4536,6 +4570,7 @@ async function subirFotoDrive(archivo, idArchivo, cliente) {
     sessionToken: sessionTokenPWA,
     idArchivo: idArchivo,
     cliente: cliente,
+    idDelegacion: idDelegacion || "",
     datosBase64: datosBase64,
     nombreOriginal: archivo.name,
     tipoMime: archivo.type
@@ -4590,14 +4625,15 @@ async function sincronizarPendientes() {
           // Si Drive guarda la foto pero se pierde la respuesta, el reintento
           // reutiliza este mismo ID y no crea una segunda copia.
           if (!registro.idDriveFotoMantenimiento) {
-            registro.idDriveFotoMantenimiento = await reservarIdFotoDrive(registro.cliente);
+            registro.idDriveFotoMantenimiento = await reservarIdFotoDrive(registro.cliente, registro.idDelegacion);
             await guardarEnDB(registro);
           }
 
           const enlace = await subirFotoDrive(
             fotoMantenimiento,
             registro.idDriveFotoMantenimiento,
-            registro.cliente
+            registro.cliente,
+            registro.idDelegacion
           );
           registro.enlaceFotoMantenimiento = enlace;
           await guardarEnDB(registro);
@@ -4605,14 +4641,15 @@ async function sincronizarPendientes() {
 
         if (registro.fotoNovedades && !registro.enlaceFotoNovedades) {
           if (!registro.idDriveFotoNovedades) {
-            registro.idDriveFotoNovedades = await reservarIdFotoDrive(registro.cliente);
+            registro.idDriveFotoNovedades = await reservarIdFotoDrive(registro.cliente, registro.idDelegacion);
             await guardarEnDB(registro);
           }
 
           const enlace = await subirFotoDrive(
             registro.fotoNovedades,
             registro.idDriveFotoNovedades,
-            registro.cliente
+            registro.cliente,
+            registro.idDelegacion
           );
           registro.enlaceFotoNovedades = enlace;
           await guardarEnDB(registro);
@@ -4623,6 +4660,7 @@ async function sincronizarPendientes() {
           sessionToken: sessionTokenPWA,
           visita: {
             id: registro.id,
+            idDelegacion: registro.idDelegacion || "",
             fecha: registro.fecha,
             cliente: registro.cliente,
             operador: registro.operador,
@@ -4757,6 +4795,7 @@ function iniciarReintentosSincronizacion() {
   let cargaClientesDelegarEnCurso = false;
   let cargaListasDelegacionesEnCurso = false;
   let operacionDelegacionEnCurso = false;
+  let delegacionesTomadasActivasUI = [];
 
   function validarDatosDelegacion() {
     const indice = selectorClienteDelegar.value;
@@ -4961,6 +5000,9 @@ function iniciarReintentosSincronizacion() {
 
       const acciones = document.createElement("div");
       acciones.className = "delegar-acciones";
+      if (delegacion.puedeLiberar) {
+        acciones.appendChild(crearBotonDelegacion("Iniciar visita", "iniciar", String(delegacion.idDelegacion || "")));
+      }
       if (delegacion.puedeCancelar) {
         acciones.appendChild(crearBotonDelegacion("Cancelar", "cancelar", String(delegacion.idDelegacion || "")));
       }
@@ -5010,6 +5052,17 @@ function iniciarReintentosSincronizacion() {
       if (propias.status === "fulfilled" && propias.value?.ok &&
           Array.isArray(propias.value.delegaciones)) {
         renderizarMisDelegaciones(propias.value.delegaciones);
+        delegacionesTomadasActivasUI = propias.value.delegaciones.filter(delegacion =>
+          String(delegacion.estado || "") === "Tomada" && Boolean(delegacion.puedeLiberar)
+        );
+        agregarDelegacionesTomadasAlSelector();
+        if (delegacionActivaFormulario &&
+            !delegacionesTomadasActivasUI.some(delegacion =>
+              String(delegacion.idDelegacion) === String(delegacionActivaFormulario.idDelegacion)
+            )) {
+          limpiarParametrosVisita();
+          estado.textContent = "La delegación ya no está activa o dejó de estar asignada a tu cuenta. El formulario quedó bloqueado.";
+        }
         estadoMisDelegaciones.textContent =
           "Delegaciones activas publicadas por ti o tomadas por ti: " +
           propias.value.delegaciones.length + ".";
@@ -5046,8 +5099,82 @@ function iniciarReintentosSincronizacion() {
     }
   }
 
+  function activarVisitaDelegada(delegacion) {
+    if (!sessionTokenPWA || !navigator.onLine) {
+      estadoDelegacionesDisponibles.textContent =
+        "Se requiere una sesión activa y conexión a Internet para iniciar una visita delegada.";
+      return false;
+    }
+
+    const idDelegacion = String(delegacion?.idDelegacion || "").trim();
+    const cliente = String(delegacion?.cliente || "").trim();
+    const operador = String(
+      delegacion?.nombreOperadorResponsable ||
+      perfilSesion?.operador ||
+      operadorClientesAsignados ||
+      ""
+    ).trim();
+
+    if (!idDelegacion || !cliente || !operador || !delegacion?.puedeLiberar) {
+      estadoDelegacionesDisponibles.textContent =
+        "No se pudo validar la delegación tomada por tu cuenta.";
+      return false;
+    }
+
+    delegacionActivaFormulario = {
+      idDelegacion: idDelegacion,
+      cliente: cliente,
+      operador: operador
+    };
+
+    agregarDelegacionesTomadasAlSelector();
+    const opcionDelegada = Array.from(campoClienteAsignado.options).find(opcion =>
+      String(opcion.dataset.idDelegacion || "") === idDelegacion
+    );
+    if (opcionDelegada) {
+      campoClienteAsignado.disabled = false;
+      campoClienteAsignado.value = opcionDelegada.value;
+    }
+
+    mainApp.classList.remove("modo-delegar", "modo-collage", "modo-reportes");
+    seccionDelegarVisita.hidden = true;
+    seccionCollage.hidden = true;
+    const seccionReportes = document.getElementById("seccionReportes");
+    if (seccionReportes) seccionReportes.hidden = true;
+    document.getElementById("selectorClientesAsignados").hidden = false;
+
+    limpiarConsultaVisitas();
+    campoCliente.value = cliente;
+    ajustarAlturaCliente();
+    document.getElementById("operador").value = operador;
+    document.getElementById("tipo").value = "No programada";
+    campoCliente.readOnly = true;
+    document.getElementById("operador").readOnly = true;
+    document.getElementById("tipo").disabled = true;
+    visitaAutorizadaPorEnlace = true;
+
+    actualizarEstadoBotonConsulta();
+    actualizarAccesoRegistro();
+    estadoUsuario.textContent =
+      "Visita delegada tomada por ti. El cliente y el tipo «No programada» están preparados para el registro.";
+    estado.textContent =
+      "Completa el formulario y guarda la visita. La delegación se cerrará cuando el servidor confirme el registro.";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return true;
+  }
+
   async function ejecutarAccionDelegacion(accion, idDelegacion, boton) {
     if (operacionDelegacionEnCurso) return;
+    if (accion === "iniciar") {
+      const delegacion = delegacionesTomadasActivasUI.find(item =>
+        String(item.idDelegacion) === String(idDelegacion)
+      );
+      if (!delegacion || !activarVisitaDelegada(delegacion)) {
+        estadoMisDelegaciones.textContent =
+          "No se pudo iniciar la visita. Actualiza las listas y verifica que la delegación siga tomada por ti.";
+      }
+      return;
+    }
     if (!sessionTokenPWA) {
       estadoDelegacionesDisponibles.textContent = "La sesión no está activa. Inicia sesión nuevamente.";
       return;
@@ -5082,6 +5209,14 @@ function iniciarReintentosSincronizacion() {
         accion === "liberar" ? "Liberaste la visita. Volvió a estar disponible para otros operadores." :
         "Cancelaste la delegación.";
       await cargarListasDelegaciones();
+      if (accion === "tomar") {
+        const delegacionTomada = delegacionesTomadasActivasUI.find(item =>
+          String(item.idDelegacion) === String(idDelegacion)
+        );
+        if (delegacionTomada) activarVisitaDelegada(delegacionTomada);
+        else estadoDelegacionesDisponibles.textContent =
+          "La visita fue tomada, pero no se pudo recuperar su detalle. Actualiza tus delegaciones para iniciarla.";
+      }
     } catch (error) {
       estadoDelegacionesDisponibles.textContent = error?.message || String(error);
     } finally {
@@ -8013,6 +8148,23 @@ async function mostrarRegistros() {
 
     // Los perfiles con alcance "Solo propias" deben validar la asignación
     // antes de crear el registro local o iniciar cualquier sincronización.
+    const idDelegacionRegistro =
+      delegacionActivaFormulario &&
+      normalizarClavePermiso(delegacionActivaFormulario.cliente) ===
+        normalizarClavePermiso(document.getElementById("cliente").value) &&
+      normalizarClavePermiso(delegacionActivaFormulario.operador) ===
+        normalizarClavePermiso(document.getElementById("operador").value)
+        ? String(delegacionActivaFormulario.idDelegacion || "")
+        : "";
+
+    if (idDelegacionRegistro && (!navigator.onLine || !conexionDisponible)) {
+      estado.textContent =
+        "Para registrar una visita delegada se requiere conexión a Internet. La delegación no se guardará sin validación del servidor.";
+      guardandoVisita = false;
+      actualizarAccesoRegistro();
+      return;
+    }
+
     if (tienePermisoSesion("Registrar", ["Solo propias"])) {
       const clienteSolicitado = normalizarClavePermiso(
         document.getElementById("cliente").value
@@ -8027,8 +8179,13 @@ async function mostrarRegistros() {
       const operadorEsElDeLaSesion =
         operadorClientesAsignados &&
         operadorSolicitado === normalizarClavePermiso(operadorClientesAsignados);
+      const delegacionCoincide =
+        Boolean(idDelegacionRegistro) &&
+        normalizarClavePermiso(delegacionActivaFormulario?.cliente) === clienteSolicitado &&
+        normalizarClavePermiso(delegacionActivaFormulario?.operador) === operadorSolicitado;
 
-      if (!clienteSolicitado || !clienteEstaAsignado || !operadorEsElDeLaSesion) {
+      if (!clienteSolicitado ||
+          (!(clienteEstaAsignado && operadorEsElDeLaSesion) && !delegacionCoincide)) {
         estado.textContent =
           "No puede realizar el registro. Este cliente no está asignado a tu perfil.";
         estadoUsuario.textContent =
@@ -8070,7 +8227,10 @@ async function mostrarRegistros() {
       fecha: fechaVisita,
       cliente: document.getElementById("cliente").value.trim(),
       operador: document.getElementById("operador").value.trim(),
-      tipo: document.getElementById("tipo").value,
+      tipo: idDelegacionRegistro
+        ? "No programada"
+        : document.getElementById("tipo").value,
+      idDelegacion: idDelegacionRegistro,
       aspirada: document.getElementById("aspirada").checked ? "Sí" : "",
       cepillada: document.getElementById("cepillada").checked ? "Sí" : "",
       limpiezaBordes: document.getElementById("limpiezaBordes").checked ? "Sí" : "",
@@ -8250,7 +8410,7 @@ async function mostrarRegistros() {
   function actualizarAccesoRegistro() {
     const puedeRegistrar =
       Boolean(sessionTokenPWA) &&
-      tienePermisoSesion("Registrar", ["Si"]);
+      tienePermisoSesion("Registrar", ["Si", "Solo propias"]);
 
     if (!puedeRegistrar) {
       botonCargarClientesAsignados.disabled = true;
@@ -8309,6 +8469,29 @@ async function mostrarRegistros() {
       "La lista de clientes está pendiente de validación.";
   }
 
+  function agregarDelegacionesTomadasAlSelector() {
+    if (!campoClienteAsignado) return;
+    Array.from(campoClienteAsignado.options).forEach(opcion => {
+      if (opcion.dataset.idDelegacion) opcion.remove();
+    });
+    delegacionesTomadasActivasUI.forEach(delegacion => {
+      const id = String(delegacion.idDelegacion || "");
+      const nombre = String(delegacion.cliente || "").trim();
+      if (!id || !nombre) return;
+      const opcion = document.createElement("option");
+      opcion.value = "delegacion:" + id;
+      opcion.dataset.idDelegacion = id;
+      opcion.textContent = nombre + " (Delegada)";
+      campoClienteAsignado.appendChild(opcion);
+    });
+    campoClienteAsignado.disabled =
+      clientesAsignadosCargados.length === 0 &&
+      delegacionesTomadasActivasUI.length === 0;
+    if (delegacionActivaFormulario) {
+      campoClienteAsignado.value = "delegacion:" + delegacionActivaFormulario.idDelegacion;
+    }
+  }
+
   function mostrarListaClientesAsignados(clientes, operador, estadoTexto) {
     operadorClientesAsignados = String(operador || "").trim();
     clientesAsignadosCargados = Array.isArray(clientes)
@@ -8330,6 +8513,7 @@ async function mostrarRegistros() {
       campoClienteAsignado.appendChild(opcion);
     });
     campoClienteAsignado.disabled = clientesAsignadosCargados.length === 0;
+    agregarDelegacionesTomadasAlSelector();
     estadoClientesAsignados.textContent = estadoTexto ||
       ("Operador: " + operadorClientesAsignados +
        " · Clientes asignados: " + clientesAsignadosCargados.length + ".");
@@ -8465,6 +8649,17 @@ async function mostrarRegistros() {
   campoClienteAsignado.addEventListener("change", () => {
     // Un enlace personalizado tiene prioridad sobre el selector programado.
     if (hayParametrosVisita) return;
+    const opcionSeleccionada = campoClienteAsignado.selectedOptions[0];
+    const idDelegacionSeleccionada =
+      String(opcionSeleccionada?.dataset?.idDelegacion || "");
+    if (idDelegacionSeleccionada) {
+      const delegacion = delegacionesTomadasActivasUI.find(item =>
+        String(item.idDelegacion) === idDelegacionSeleccionada
+      );
+      if (delegacion) activarVisitaDelegada(delegacion);
+      return;
+    }
+    if (delegacionActivaFormulario) delegacionActivaFormulario = null;
     const indice = Number(campoClienteAsignado.value);
     const clienteSeleccionado = clientesAsignadosCargados[indice];
 
