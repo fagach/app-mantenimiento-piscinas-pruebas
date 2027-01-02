@@ -914,6 +914,60 @@
       font-size: 14px;
       text-align: center;
     }
+    .delegar-cabecera-lista {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .delegar-cabecera-lista h3 { margin: 0; }
+    .delegar-actualizar {
+      margin: 0;
+      min-height: 32px;
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+    .delegar-lista {
+      display: grid;
+      gap: 9px;
+      margin-top: 8px;
+    }
+    .delegar-tarjeta {
+      padding: 10px;
+      border: 1px solid #dbe3ea;
+      border-radius: 8px;
+      background: #ffffff;
+      overflow-wrap: anywhere;
+    }
+    .delegar-tarjeta h4 {
+      margin: 0 0 6px;
+      color: #075985;
+      font-size: 14px;
+    }
+    .delegar-tarjeta p {
+      margin: 4px 0;
+      color: #334155;
+      font-size: 12px;
+      line-height: 1.35;
+    }
+    .delegar-acciones {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 8px;
+    }
+    .delegar-acciones button {
+      width: auto !important;
+      min-height: 32px;
+      margin: 0 !important;
+      padding: 6px 10px !important;
+      font-size: 12px;
+    }
+    .delegar-estado {
+      color: #64748b;
+      font-size: 12px;
+    }
     .delegar-volver {
       display: block;
       width: auto;
@@ -2111,12 +2165,22 @@
                 placeholder="Describe brevemente qué apoyo necesita este cliente." required></textarea>
       <p id="estadoValidacionDelegar" class="note" role="status" aria-live="polite">Selecciona un cliente y escribe un comentario para validar la solicitud.</p>
       <button type="button" id="btnPublicarDelegacion" disabled>Publicar delegación</button>
-      <p class="note">La publicación permanecerá deshabilitada hasta implementar y validar el proceso en el servidor.</p>
+      <p class="note">La delegación estará disponible para que la tome el primer operador autorizado.</p>
     </section>
 
     <section class="delegar-bloque" aria-labelledby="tituloDelegacionesDisponibles">
-      <h3 id="tituloDelegacionesDisponibles">Visitas disponibles</h3>
-      <p class="delegar-lista-vacia">Las delegaciones disponibles se mostrarán aquí cuando se habilite la consulta al servidor.</p>
+      <div class="delegar-cabecera-lista">
+        <h3 id="tituloDelegacionesDisponibles">Visitas disponibles</h3>
+        <button type="button" class="secondary delegar-actualizar" id="btnActualizarDelegaciones">Actualizar listas</button>
+      </div>
+      <p id="estadoDelegacionesDisponibles" class="note" role="status" aria-live="polite">La lista se consultará al abrir esta pantalla.</p>
+      <div id="listaDelegacionesDisponibles" class="delegar-lista"></div>
+    </section>
+
+    <section class="delegar-bloque" aria-labelledby="tituloMisDelegaciones">
+      <h3 id="tituloMisDelegaciones">Mis delegaciones</h3>
+      <p id="estadoMisDelegaciones" class="note" role="status" aria-live="polite">Aquí aparecerán las delegaciones que publicaste o tomaste.</p>
+      <div id="listaMisDelegaciones" class="delegar-lista"></div>
     </section>
 
     <button type="button" class="secondary delegar-volver" id="btnVolverDeDelegar">Volver</button>
@@ -2542,7 +2606,7 @@
       Comprobando Apps Script...
     </p>
   </div>
-  <p id="versionPWA" class="version-pwa">Versión 1.2.54</p>
+  <p id="versionPWA" class="version-pwa">Versión 1.2.55</p>
   <div id="botonGoogle"></div>
   <p id="estadoUsuario" class="note" aria-live="polite">
     Debes identificarte con tu cuenta de Google para sincronizar visitas.
@@ -4676,7 +4740,7 @@ function iniciarReintentosSincronizacion() {
     return migrados;
   }
 
-  // Pantalla independiente de Fotografías y collage.
+  // Pantallas independientes de Fotografías, Delegar Visita y reportes.
   const mainApp = document.querySelector("main");
   const seccionCollage = document.getElementById("seccionCollage");
   const seccionDelegarVisita = document.getElementById("seccionDelegarVisita");
@@ -4685,28 +4749,45 @@ function iniciarReintentosSincronizacion() {
   const campoComentarioDelegar = document.getElementById("comentarioDelegar");
   const estadoValidacionDelegar = document.getElementById("estadoValidacionDelegar");
   const btnPublicarDelegacion = document.getElementById("btnPublicarDelegacion");
+  const listaDelegacionesDisponibles = document.getElementById("listaDelegacionesDisponibles");
+  const listaMisDelegaciones = document.getElementById("listaMisDelegaciones");
+  const estadoDelegacionesDisponibles = document.getElementById("estadoDelegacionesDisponibles");
+  const estadoMisDelegaciones = document.getElementById("estadoMisDelegaciones");
   let clientesDisponiblesParaDelegar = [];
   let cargaClientesDelegarEnCurso = false;
+  let cargaListasDelegacionesEnCurso = false;
+  let operacionDelegacionEnCurso = false;
 
   function validarDatosDelegacion() {
     const indice = selectorClienteDelegar.value;
     const clienteValido = indice !== "" &&
       Number.isInteger(Number(indice)) &&
       Boolean(clientesDisponiblesParaDelegar[Number(indice)]);
-    const comentarioValido = Boolean(campoComentarioDelegar.value.trim());
+    const comentario = campoComentarioDelegar.value.trim();
+    const comentarioValido = Boolean(comentario) && comentario.length <= 500;
+    const puedePublicar =
+      Boolean(sessionTokenPWA) &&
+      tienePermisoSesion("Consultar todos los clientes", ["Si", "Solo propias"]) &&
+      navigator.onLine &&
+      !operacionDelegacionEnCurso;
 
     selectorClienteDelegar.setAttribute("aria-invalid", String(!clienteValido));
     campoComentarioDelegar.setAttribute("aria-invalid", String(!comentarioValido));
-    btnPublicarDelegacion.disabled = true;
+    btnPublicarDelegacion.disabled =
+      !(clienteValido && comentarioValido && puedePublicar);
 
     if (!clienteValido && !comentarioValido) {
-      estadoValidacionDelegar.textContent = "Selecciona un cliente y escribe un comentario."; 
+      estadoValidacionDelegar.textContent = "Selecciona un cliente y escribe un comentario.";
     } else if (!clienteValido) {
       estadoValidacionDelegar.textContent = "Debes seleccionar un cliente autorizado.";
     } else if (!comentarioValido) {
       estadoValidacionDelegar.textContent = "El comentario es obligatorio y no puede contener solo espacios.";
+    } else if (!navigator.onLine) {
+      estadoValidacionDelegar.textContent = "Se requiere conexión a Internet para publicar la delegación.";
+    } else if (!puedePublicar) {
+      estadoValidacionDelegar.textContent = "Tu sesión o permiso no permite publicar delegaciones.";
     } else {
-      estadoValidacionDelegar.textContent = "Datos completos: cliente y comentario validados. La publicación sigue deshabilitada hasta conectar el servidor.";
+      estadoValidacionDelegar.textContent = "Datos completos. Puedes publicar la delegación.";
     }
     return clienteValido && comentarioValido;
   }
@@ -4730,16 +4811,19 @@ function iniciarReintentosSincronizacion() {
     if (!sessionTokenPWA || !perfilSesion) {
       opcionInicial.textContent = "Inicia sesión para continuar.";
       estadoClientesDelegar.textContent = "Debes iniciar sesión con Google.";
+      validarDatosDelegacion();
       return;
     }
     if (!tienePermisoSesion("Consultar todos los clientes", ["Si", "Solo propias"])) {
       opcionInicial.textContent = "No tienes permiso para delegar visitas.";
       estadoClientesDelegar.textContent = "El permiso «Consultar todos los clientes» está configurado como No.";
+      validarDatosDelegacion();
       return;
     }
     if (!navigator.onLine) {
       opcionInicial.textContent = "Se requiere conexión a Internet.";
       estadoClientesDelegar.textContent = "Conéctate a Internet para consultar clientes y delegar una visita.";
+      validarDatosDelegacion();
       return;
     }
     if (cargaClientesDelegarEnCurso) return;
@@ -4792,6 +4876,282 @@ function iniciarReintentosSincronizacion() {
     }
   }
 
+  function formatearFechaDelegacionUI(valor) {
+    const texto = String(valor || "").trim();
+    const coincidencia = texto.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}:\d{2}:\d{2}))?$/);
+    if (!coincidencia) return texto || "No disponible";
+    return coincidencia[1] + "/" + coincidencia[2] + "/" + coincidencia[3] +
+      (coincidencia[4] ? " " + coincidencia[4] : "");
+  }
+
+  function agregarDatoDelegacion(tarjeta, etiqueta, valor) {
+    const parrafo = document.createElement("p");
+    const fuerte = document.createElement("strong");
+    fuerte.textContent = etiqueta + ": ";
+    parrafo.appendChild(fuerte);
+    parrafo.appendChild(document.createTextNode(String(valor || "No disponible")));
+    tarjeta.appendChild(parrafo);
+  }
+
+  function crearBotonDelegacion(texto, accion, idDelegacion) {
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "secondary";
+    boton.textContent = texto;
+    boton.dataset.accionDelegacion = accion;
+    boton.dataset.idDelegacion = idDelegacion;
+    return boton;
+  }
+
+  function renderizarDelegacionesDisponibles(delegaciones) {
+    listaDelegacionesDisponibles.replaceChildren();
+    if (!delegaciones.length) {
+      const vacio = document.createElement("p");
+      vacio.className = "delegar-lista-vacia";
+      vacio.textContent = "No hay visitas disponibles en este momento.";
+      listaDelegacionesDisponibles.appendChild(vacio);
+      return;
+    }
+
+    delegaciones.forEach(delegacion => {
+      const tarjeta = document.createElement("article");
+      tarjeta.className = "delegar-tarjeta";
+      const titulo = document.createElement("h4");
+      titulo.textContent = String(delegacion.cliente || "Cliente sin nombre");
+      tarjeta.appendChild(titulo);
+      agregarDatoDelegacion(tarjeta, "Comentario", delegacion.comentario);
+      agregarDatoDelegacion(tarjeta, "Publicado por", delegacion.nombrePublicador);
+      agregarDatoDelegacion(tarjeta, "Fecha", formatearFechaDelegacionUI(delegacion.fechaCreacion));
+      agregarDatoDelegacion(tarjeta, "Caduca", formatearFechaDelegacionUI(delegacion.fechaExpiracion));
+
+      if (tienePermisoSesion("Registrar", ["Si", "Solo propias"])) {
+        const acciones = document.createElement("div");
+        acciones.className = "delegar-acciones";
+        acciones.appendChild(crearBotonDelegacion("Tomar visita", "tomar", String(delegacion.idDelegacion || "")));
+        tarjeta.appendChild(acciones);
+      }
+      listaDelegacionesDisponibles.appendChild(tarjeta);
+    });
+  }
+
+  function renderizarMisDelegaciones(delegaciones) {
+    listaMisDelegaciones.replaceChildren();
+    if (!delegaciones.length) {
+      const vacio = document.createElement("p");
+      vacio.className = "delegar-lista-vacia";
+      vacio.textContent = "No tienes delegaciones activas publicadas o tomadas.";
+      listaMisDelegaciones.appendChild(vacio);
+      return;
+    }
+
+    delegaciones.forEach(delegacion => {
+      const tarjeta = document.createElement("article");
+      tarjeta.className = "delegar-tarjeta";
+      const titulo = document.createElement("h4");
+      titulo.textContent = String(delegacion.cliente || "Cliente sin nombre");
+      tarjeta.appendChild(titulo);
+      agregarDatoDelegacion(tarjeta, "Estado", delegacion.estado);
+      agregarDatoDelegacion(tarjeta, "Comentario", delegacion.comentario);
+      agregarDatoDelegacion(tarjeta, "Publicó", delegacion.nombrePublicador);
+      if (delegacion.nombreOperadorResponsable) {
+        agregarDatoDelegacion(tarjeta, "Responsable", delegacion.nombreOperadorResponsable);
+      }
+      agregarDatoDelegacion(tarjeta, "Creada", formatearFechaDelegacionUI(delegacion.fechaCreacion));
+      agregarDatoDelegacion(tarjeta, "Caduca", formatearFechaDelegacionUI(delegacion.fechaExpiracion));
+
+      const acciones = document.createElement("div");
+      acciones.className = "delegar-acciones";
+      if (delegacion.puedeCancelar) {
+        acciones.appendChild(crearBotonDelegacion("Cancelar", "cancelar", String(delegacion.idDelegacion || "")));
+      }
+      if (delegacion.puedeLiberar) {
+        acciones.appendChild(crearBotonDelegacion("Liberar", "liberar", String(delegacion.idDelegacion || "")));
+      }
+      if (acciones.childElementCount) tarjeta.appendChild(acciones);
+      listaMisDelegaciones.appendChild(tarjeta);
+    });
+  }
+
+  async function cargarListasDelegaciones() {
+    if (cargaListasDelegacionesEnCurso) return;
+    if (!sessionTokenPWA || !perfilSesion) {
+      estadoDelegacionesDisponibles.textContent = "Inicia sesión para consultar las delegaciones.";
+      estadoMisDelegaciones.textContent = "Inicia sesión para consultar tus delegaciones.";
+      listaDelegacionesDisponibles.replaceChildren();
+      listaMisDelegaciones.replaceChildren();
+      return;
+    }
+    if (!navigator.onLine) {
+      estadoDelegacionesDisponibles.textContent = "Sin conexión. Conéctate a Internet para consultar la lista compartida.";
+      estadoMisDelegaciones.textContent = "Sin conexión. Tus delegaciones se consultarán cuando vuelva Internet.";
+      return;
+    }
+
+    cargaListasDelegacionesEnCurso = true;
+    estadoMisDelegaciones.textContent = "Consultando tus delegaciones...";
+    estadoDelegacionesDisponibles.textContent = "Consultando visitas disponibles...";
+    try {
+      const solicitudes = [
+        solicitarServidor({
+          accion: "listarMisDelegaciones",
+          sessionToken: sessionTokenPWA
+        })
+      ];
+      const puedeTomar = tienePermisoSesion("Registrar", ["Si", "Solo propias"]);
+      if (puedeTomar) {
+        solicitudes.push(solicitarServidor({
+          accion: "listarDelegacionesDisponibles",
+          sessionToken: sessionTokenPWA
+        }));
+      }
+
+      const resultados = await Promise.allSettled(solicitudes);
+      const propias = resultados[0];
+      if (propias.status === "fulfilled" && propias.value?.ok &&
+          Array.isArray(propias.value.delegaciones)) {
+        renderizarMisDelegaciones(propias.value.delegaciones);
+        estadoMisDelegaciones.textContent =
+          "Delegaciones activas publicadas por ti o tomadas por ti: " +
+          propias.value.delegaciones.length + ".";
+      } else {
+        const mensaje = propias.status === "rejected"
+          ? propias.reason?.message
+          : propias.value?.error;
+        estadoMisDelegaciones.textContent =
+          mensaje || "No se pudieron consultar tus delegaciones.";
+      }
+
+      if (!puedeTomar) {
+        listaDelegacionesDisponibles.replaceChildren();
+        estadoDelegacionesDisponibles.textContent =
+          "Tu permiso «Registrar» es No. Puedes publicar o cancelar tus delegaciones, pero no tomar visitas.";
+      } else {
+        const disponibles = resultados[1];
+        if (disponibles?.status === "fulfilled" && disponibles.value?.ok &&
+            Array.isArray(disponibles.value.delegaciones)) {
+          renderizarDelegacionesDisponibles(disponibles.value.delegaciones);
+          estadoDelegacionesDisponibles.textContent =
+            "Visitas disponibles para todos los operadores autorizados: " +
+            disponibles.value.delegaciones.length + ".";
+        } else {
+          const mensaje = disponibles?.status === "rejected"
+            ? disponibles.reason?.message
+            : disponibles?.value?.error;
+          estadoDelegacionesDisponibles.textContent =
+            mensaje || "No se pudo consultar la lista compartida.";
+        }
+      }
+    } finally {
+      cargaListasDelegacionesEnCurso = false;
+    }
+  }
+
+  async function ejecutarAccionDelegacion(accion, idDelegacion, boton) {
+    if (operacionDelegacionEnCurso) return;
+    if (!sessionTokenPWA) {
+      estadoDelegacionesDisponibles.textContent = "La sesión no está activa. Inicia sesión nuevamente.";
+      return;
+    }
+    if (!navigator.onLine) {
+      estadoDelegacionesDisponibles.textContent = "Se requiere conexión a Internet para realizar esta operación.";
+      return;
+    }
+    if (!idDelegacion) return;
+
+    operacionDelegacionEnCurso = true;
+    document.querySelectorAll("#seccionDelegarVisita button[data-accion-delegacion]").forEach(item => {
+      item.disabled = true;
+    });
+    btn.disabled = true;
+    try {
+      const respuesta = await solicitarServidor({
+        accion: accion + "Delegacion",
+        sessionToken: sessionTokenPWA,
+        idDelegacion: idDelegacion
+      });
+      const claveConfirmacion = {
+        tomar: "tomada",
+        liberar: "liberada",
+        cancelar: "cancelada"
+      }[accion];
+      if (!respuesta || !respuesta.ok || !respuesta[claveConfirmacion]) {
+        throw new Error(respuesta?.error || "El servidor no confirmó la operación.");
+      }
+      estadoDelegacionesDisponibles.textContent =
+        accion === "tomar" ? "Tomaste la visita. Ahora eres el operador responsable." :
+        accion === "liberar" ? "Liberaste la visita. Volvió a estar disponible para otros operadores." :
+        "Cancelaste la delegación.";
+      await cargarListasDelegaciones();
+    } catch (error) {
+      estadoDelegacionesDisponibles.textContent = error?.message || String(error);
+    } finally {
+      operacionDelegacionEnCurso = false;
+      validarDatosDelegacion();
+      document.querySelectorAll("#seccionDelegarVisita button[data-accion-delegacion]").forEach(item => {
+        item.disabled = false;
+      });
+    }
+  }
+
+  async function publicarDelegacionDesdePantalla() {
+    if (operacionDelegacionEnCurso) return;
+    if (!navigator.onLine) {
+      estadoValidacionDelegar.textContent = "Se requiere conexión a Internet para publicar una delegación.";
+      validarDatosDelegacion();
+      return;
+    }
+    if (!sessionTokenPWA) {
+      estadoValidacionDelegar.textContent = "La sesión venció. Inicia sesión nuevamente.";
+      return;
+    }
+    if (!validarDatosDelegacion()) return;
+
+    const cliente = clientesDisponiblesParaDelegar[Number(selectorClienteDelegar.value)];
+    const comentario = campoComentarioDelegar.value.trim();
+    operacionDelegacionEnCurso = true;
+    btnPublicarDelegacion.disabled = true;
+    try {
+      const respuesta = await solicitarServidor({
+        accion: "publicarDelegacion",
+        sessionToken: sessionTokenPWA,
+        cliente: String(cliente.nombre || "").trim(),
+        comentario: comentario
+      });
+      if (!respuesta || !respuesta.ok || !respuesta.publicada || !respuesta.idDelegacion) {
+        throw new Error(respuesta?.error || "El servidor no confirmó la publicación.");
+      }
+      campoComentarioDelegar.value = "";
+      selectorClienteDelegar.value = "";
+      estadoValidacionDelegar.textContent =
+        "Delegación publicada correctamente. Caduca el " +
+        formatearFechaDelegacionUI(respuesta.fechaExpiracion) + ".";
+      estadoClientesDelegar.textContent =
+        "Delegación publicada para " + String(respuesta.cliente || cliente.nombre) + ".";
+      validarDatosDelegacion();
+      await cargarListasDelegaciones();
+    } catch (error) {
+      estadoValidacionDelegar.textContent = error?.message || String(error);
+    } finally {
+      operacionDelegacionEnCurso = false;
+      validarDatosDelegacion();
+    }
+  }
+
+  btnPublicarDelegacion.addEventListener("click", publicarDelegacionDesdePantalla);
+  document.getElementById("btnActualizarDelegaciones").addEventListener("click", cargarListasDelegaciones);
+
+  [listaDelegacionesDisponibles, listaMisDelegaciones].forEach(contenedor => {
+    contenedor.addEventListener("click", event => {
+      const boton = event.target.closest("button[data-accion-delegacion]");
+      if (!boton || boton.disabled) return;
+      ejecutarAccionDelegacion(
+        boton.dataset.accionDelegacion,
+        boton.dataset.idDelegacion,
+        boton
+      );
+    });
+  });
+
   document.getElementById("btnDelegarVisita").addEventListener("click", () => {
     mainApp.classList.remove("modo-collage", "modo-reportes");
     seccionCollage.hidden = true;
@@ -4800,22 +5160,29 @@ function iniciarReintentosSincronizacion() {
     seccionDelegarVisita.hidden = false;
     window.scrollTo({ top: 0, behavior: "smooth" });
     cargarClientesParaDelegar();
+    cargarListasDelegaciones();
   });
 
   document.getElementById("btnVolverDeDelegar").addEventListener("click", () => {
     mainApp.classList.remove("modo-delegar");
     seccionDelegarVisita.hidden = true;
-
-    // Limpiar los datos y mensajes temporales al salir de la sección.
     selectorClienteDelegar.value = "";
     campoComentarioDelegar.value = "";
     selectorClienteDelegar.removeAttribute("aria-invalid");
     campoComentarioDelegar.removeAttribute("aria-invalid");
     estadoValidacionDelegar.textContent =
-      "Selecciona un cliente y escribe un comentario para validar la solicitud.";
+      "Selecciona un cliente y escribe un comentario.";
     btnPublicarDelegacion.disabled = true;
-
     window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  window.addEventListener("online", () => {
+    validarDatosDelegacion();
+  });
+  window.addEventListener("offline", () => {
+    btnPublicarDelegacion.disabled = true;
+    estadoValidacionDelegar.textContent =
+      "Sin conexión. Las operaciones de delegación requieren Internet.";
   });
   const campoFechaDesdeCollage = document.getElementById("collageFechaDesde");
   const campoFechaHastaCollage = document.getElementById("collageFechaHasta");
