@@ -4617,6 +4617,29 @@ async function sincronizarPendientes() {
 
     for (let registro of pendientes) {
       try {
+        // Antes de subir cualquier fotografía, volver a validar en el servidor
+        // que la delegación siga Tomada por esta cuenta. Una copia local nunca
+        // conserva por sí sola el derecho a registrar una visita delegada.
+        if (registro.idDelegacion) {
+          if (!navigator.onLine || !sessionTokenPWA) {
+            throw new Error("La visita delegada requiere conexión y una sesión activa para sincronizarse.");
+          }
+          const validacionDelegacion = await solicitarServidor({
+            accion: "listarMisDelegaciones",
+            sessionToken: sessionTokenPWA
+          });
+          const delegacionVigente = validacionDelegacion?.ok &&
+            Array.isArray(validacionDelegacion.delegaciones) &&
+            validacionDelegacion.delegaciones.some(delegacion =>
+              String(delegacion.idDelegacion || "") === String(registro.idDelegacion) &&
+              String(delegacion.estado || "") === "Tomada" &&
+              Boolean(delegacion.puedeLiberar)
+            );
+          if (!delegacionVigente) {
+            throw new Error("La delegación ya no está activa y asignada a tu cuenta. La visita pendiente no se sincronizó.");
+          }
+        }
+
         const fotoMantenimiento =
           registro.fotoMantenimiento || registro.foto || null;
 
@@ -4722,9 +4745,10 @@ async function sincronizarPendientes() {
           break;
         } else {
           // Informar al operador sin retirar ni alterar la visita pendiente.
-          estado.textContent =
-            "No se pudo sincronizar una visita. Sigue guardada en este dispositivo y pendiente de envío. " +
-            "La aplicación volverá a intentarlo cuando pueda comunicarse con el servidor.";
+          estado.textContent = /delegación/i.test(mensajeError)
+            ? mensajeError + " La visita permanece guardada localmente, pero no se enviará sin autorización vigente."
+            : "No se pudo sincronizar una visita. Sigue guardada en este dispositivo y pendiente de envío. " +
+              "La aplicación volverá a intentarlo cuando pueda comunicarse con el servidor.";
         }
       }
     }
